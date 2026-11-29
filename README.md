@@ -219,9 +219,10 @@ python3 work/kids-gallery-verify/v230/verify.py
 KG_URL=https://wjoehasa-eng.github.io/kids-gallery/ python3 work/kids-gallery-verify/v230/verify.py
 ```
 
-- 결과: `verification/2026-11-29-v230/result.json` (**61개 점검 전부 통과**) ·
-  라이브: `verification/2026-11-29-v230/live-result.json`
-- 화면: 같은 폴더의 `01-mobile-modal-empty.png` … `08-desktop-after-save.png`
+- 결과: `verification/2026-11-29-v230/result.json` (**로컬 61개 점검 전부 통과**) ·
+  라이브: `verification/2026-11-29-v230/live-result.json` (**64개 전부 통과** — 서비스워커 캐시 3개 포함)
+- 화면: 같은 폴더의 `01-mobile-modal-empty.png` … `09-live-empty-room-custom-char.png`
+  (라이브 배포 뒤 실제 주소에서 한 번 더 돌려 같은 화면을 남겼고, `09-…` 는 작품이 없는 관람자 화면에서 만든 경우입니다)
 - 2.3.0 에서 새로 확인한 것:
   - **`＋ 내 캐릭터`(모바일 390×844 · 관람용 `#v=`) ** — 버튼 누름 → 창이 열림, **이름 입력창 placeholder 없음**(`null`),
     라벨은 `이름 / 머리 색깔 / 옷 색깔`, 머리 6색·옷 10색, 이름 없이 `저장` 을 누르면 저장되지 않음,
