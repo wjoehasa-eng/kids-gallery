@@ -1,5 +1,5 @@
 /**
- * 가족 미술관 — 구글 시트 + 드라이브 백엔드 (Google Apps Script) v1.1.0
+ * 가족 미술관 — 구글 시트 + 드라이브 백엔드 (Google Apps Script) v1.2.0
  * =====================================================================
  * 아이들의 작품 사진 원본은 구글 드라이브 폴더에, 목록 정보는 구글 시트에 쌓입니다.
  * 집에서 쓰는 웹앱(index.html)이 이 웹 앱에 접속해 읽고 씁니다.
@@ -52,8 +52,10 @@
  *  GET  ?action=ping                     연결 확인 { ok, app, version, now }
  *  GET  ?action=load                     전체 읽기 { ok, settings, artworks:[…], savedAt }
  *  GET  ?callback=함수이름               JSONP 로 감싸서 응답
- *  POST {action:'save', settings, artworks:[…], clear?:true}
- *                                        목록 전체 저장(시트를 이 내용으로 교체)
+ *  POST {action:'save', settings, artworks:[…], remove?:[id…], clear?:true}
+ *                                        목록 저장. id 기준으로 시트 기록과 합칩니다.
+ *                                        · 요청에 없는 시트 기록은 지우지 않고 남깁니다(다른 기기가 넣은 작품 보존).
+ *                                        · 지울 작품은 remove:[id…] 로 알립니다. (전부 지울 때만 clear:true)
  *  POST {action:'upload', image:'data:image/jpeg;base64,…', date, year, room, artist, title}
  *                                        원본 사진을 드라이브에 저장 → { fileId, url, thumbUrl }
  *  POST {action:'upload', images:['data:…','data:…'], date, year, room, artist, title}
@@ -63,9 +65,11 @@
  * ── 안전장치 ────────────────────────────────────────────────────────
  *  · 저장 요청이 비어 있는데 시트에 기록이 있으면, 기존 기록을 지우지 않고 거부합니다.
  *    정말 전부 지울 때만 clear:true 를 함께 보냅니다.
+ *  · 저장 전에 시트의 기존 기록을 id로 합칩니다. 요청에 없던 작품은 남기고, remove 에 담은 id만 지웁니다.
+ *    시트 쪽 updatedAt 이 더 최근이면 그 기록을 남겨, 늦게 켜 둔 기기가 새 기록을 덮어쓰지 않습니다.
+ *  · 새 내용을 먼저 덮어쓴 뒤 남는 뒷줄만 지워, 쓰기가 중간에 실패해도 시트가 비지 않습니다.
  *  · 저장 중에는 LockService 로 다른 기기의 동시 저장을 잠급니다.
  *  · 앱에서 작품을 '삭제'해도 드라이브의 원본 사진은 지우지 않습니다(안전).
- *  · 시트에 없는 id는 그대로 두지 않고, 요청에 담긴 목록 기준으로 정리합니다.
  *
  * ── 사진 공유 범위(SHARE_ARTWORK) ───────────────────────────────────
  *  가족이 링크만으로 작품을 보려면 사진 파일이 '링크가 있는 사람 보기'여야 합니다.
@@ -81,7 +85,7 @@
  *  웹 앱에서 시트를 찾지 못한다는 오류가 나면, 시트 주소의 /d/<ID>/ 부분을 여기에 넣고 다시 배포하세요. */
 var SHEET_ID = '';
 
-var BACKEND_VERSION = '1.1.0';
+var BACKEND_VERSION = '1.2.0';
 var ROOT_NAME = '가족미술관_작품원본';
 var SHARE_ARTWORK = true;
 var MAX_IMAGE_BYTES = 12 * 1024 * 1024;
@@ -89,7 +93,7 @@ var MAX_PHOTOS = 10;            // 한 작품에 담는 사진 수 상한 (앱�
 
 var TABS = { works: '작품목록', settings: '설정' };
 var HEAD = ['id', 'date', 'year', 'room', 'artist', 'title', 'memo',
-            'driveFileId', 'driveUrl', 'thumbUrl', 'createdAt', 'updatedAt', 'photos'];
+            'driveFileId', 'driveUrl', 'thumbUrl', 'createdAt', 'updatedAt', 'photos', 'deletedAt'];
 var SETTING_KEYS = ['museumTitle', 'artist1', 'artist2', 'dadName', 'momName', 'kid1Name', 'kid2Name'];
 var ROOM_LABEL = { 1: '1실_1~3월', 2: '2실_4~6월', 3: '3실_7~9월', 4: '4실_10~12월' };
 var ARTIST_KEY = { a1: '아이1', a2: '아이2' };
@@ -232,7 +236,9 @@ function readWorks_(ss) {
       thumbUrl: String(r[9] == null ? '' : r[9]),
       createdAt: String(r[10] == null ? '' : r[10]),
       updatedAt: String(r[11] == null ? '' : r[11]),
-      photos: photosList_(r[12])
+      photos: photosList_(r[12]),
+      // 지운 작품의 흔적(비석). 다른 기기가 옛 목록으로 되살리지 못하게 남겨 둡니다.
+      deletedAt: String(r[13] == null ? '' : r[13])
     });
   }
   out.sort(function (a, b) { return String(a.date).localeCompare(String(b.date)); });
@@ -249,34 +255,54 @@ function saveAll_(req) {
     var sh = ensureHeader_(tab_(TABS.works, HEAD), HEAD);
     var rows = sh.getLastRow() > 1 ? sh.getLastRow() - 1 : 0;
     var list = Array.isArray(req.artworks) ? req.artworks : null;
+    var clear = req.clear === true;
 
     if (!list) return { ok: false, error: '작품 목록(artworks)이 없습니다.' };
-    if (!list.length && rows > 0 && req.clear !== true) {
+    if (!list.length && rows > 0 && !clear) {
       return {
         ok: false,
         error: '빈 목록으로 기존 기록(' + rows + '건)을 지우지 않았습니다. 정말 지우려면 clear:true 를 보내세요.'
       };
     }
 
-    // 기존 드라이브 정보를 잃지 않도록 id별로 합칩니다(요청에 빈 값이 와도 유지).
-    var prev = {};
+    // 기존 시트 줄을 id별로 읽어 둡니다(드라이브 정보·다른 기기의 최신 기록 보존).
+    var prev = {}, order = [];
     if (rows > 0) {
       var old = sh.getRange(2, 1, rows, HEAD.length).getValues();
       for (var i = 0; i < old.length; i++) {
-        var oid = String(old[i][0] || '');
-        if (oid) prev[oid] = old[i];
+        var oid = String(old[i][0] || '').trim();
+        if (!oid) continue;
+        prev[oid] = old[i];
+        order.push(oid);
       }
     }
 
-    var values = [];
+    // 이 기기에서 지운 작품 id(remove) — 줄을 지우지 않고 deletedAt(비석)만 남깁니다.
+    //  그래야 다른 기기가 옛 목록을 들고 와도 다시 살아나지 않습니다.
+    var removeMap = {}, rmNow = {};
+    var rm = Array.isArray(req.remove) ? req.remove : [];
+    for (var r = 0; r < rm.length; r++) {
+      var rid = String(rm[r] || '').trim();
+      if (rid) removeMap[rid] = true;
+    }
+
     var now = new Date().toISOString();
+    var values = [], seen = {};
+
+    // 1) 요청에 담긴 목록 — 시트 쪽이 더 최근이면 시트 기록을 남깁니다(늦게 켜 둔 기기가 새 기록을 덮지 않게).
     for (var k = 0; k < list.length; k++) {
       var a = list[k] || {};
       var id = String(a.id || '').trim();
-      if (!id) continue;
-      var date = dateStr_(a.date);
-      if (!date) continue;
+      if (!id || seen[id]) continue;
       var p = prev[id] || [];
+      var dReq = dateStr_(a.date);
+      var dOld = p.length ? dateStr_(p[1]) : '';
+      var date = dReq || dOld;
+      if (!date) continue;
+      seen[id] = true;
+      if (removeMap[id]) continue;                       // 지우라고 한 작품은 2)에서 비석으로 적습니다
+      if (p.length && ts_(p[11]) > ts_(a.updatedAt)) { values.push(rowOf_(p, id, date, now)); continue; }
+      if (p.length && str_(p[13])) { values.push(rowOf_(p, id, date, now)); continue; }   // 이미 지운 작품은 되살리지 않음
       var driveFileId = str_(a.driveFileId) || str_(p[7]);
       var driveUrl = str_(a.driveUrl) || str_(p[8]);
       var thumbUrl = str_(a.thumbUrl) || str_(p[9]);
@@ -287,21 +313,68 @@ function saveAll_(req) {
         driveFileId, driveUrl, thumbUrl,
         str_(a.createdAt) || str_(p[10]) || now,
         str_(a.updatedAt) || now,
-        photosJson_(a.photos, p[12])
+        photosJson_(a.photos, p[12]),
+        str_(a.deletedAt) || ''
       ]);
     }
 
-    if (rows > 0) sh.getRange(2, 1, rows, HEAD.length).clearContent();
+    // 2) 요청에 없던 시트 기록 — 그대로 둡니다(다른 기기가 넣은 작품이 사라지지 않게). remove 는 비석만 새깁니다.
+    if (!clear) {
+      for (var o = 0; o < order.length; o++) {
+        var oid2 = order[o];
+        if (seen[oid2]) continue;
+        var d2 = dateStr_(prev[oid2][1]);
+        if (!d2) continue;
+        seen[oid2] = true;
+        var row2 = prev[oid2].slice();
+        if (removeMap[oid2] && !str_(row2[13])) { row2[13] = now; rmNow[oid2] = true; }
+        values.push(rowOf_(row2, oid2, d2, now));
+      }
+    }
+
+    // 3) 쓰기 — 먼저 새 내용을 덮어쓰고, 남는 뒷줄만 지웁니다. (setValues 가 실패해도 시트가 비지 않게)
     if (values.length) {
       sh.getRange(2, 1, values.length, HEAD.length).setValues(values);
       sh.getRange(2, 1, values.length, HEAD.length).setNumberFormat('@'); // 날짜/숫자 자동 변환 방지
     }
+    if (rows > values.length) {
+      sh.getRange(2 + values.length, 1, rows - values.length, HEAD.length).clearContent();
+    }
+    if (values.length && sh.getLastRow() < 2) {
+      // 읽을 수 없을 만큼 비었으면 한 번 더 써 봅니다(마지막 방어).
+      sh.getRange(2, 1, values.length, HEAD.length).setValues(values);
+      sh.getRange(2, 1, values.length, HEAD.length).setNumberFormat('@');
+    }
 
     writeSettings_(ss, req.settings);
-    return { ok: true, saved: values.length, removed: Math.max(0, rows - values.length), savedAt: now };
+    var removedCount = 0;
+    for (var m = 0; m < order.length; m++) {
+      var mid = order[m];
+      if (!seen[mid] || removeMap[mid] || rmNow[mid]) removedCount++;
+    }
+    return { ok: true, saved: values.length, removed: removedCount, deleted: Object.keys(removeMap).length, savedAt: now };
   } finally {
     lock.releaseLock();
   }
+}
+
+/** 시트 한 줄(14열)을 정리해 다시 쓸 수 있는 형태로 만듭니다. */
+function rowOf_(p, id, date, now) {
+  return [
+    id, date, Number(date.slice(0, 4)), quarter_(date),
+    str_(p[4]) === 'a2' ? 'a2' : 'a1',
+    str_(p[5]), str_(p[6]), str_(p[7]), str_(p[8]), str_(p[9]),
+    str_(p[10]) || now, str_(p[11]) || now, str_(p[12]), str_(p[13])
+  ];
+}
+
+/** updatedAt 을 밀리초 숫자로 — '2026-12-06T11:00:00.000Z' 와 '2026-12-06 11:00' 을 함께 다룹니다. */
+function ts_(v) {
+  if (v instanceof Date) return v.getTime();
+  var s = str_(v).trim();
+  if (!s) return 0;
+  var d = new Date(s.replace(' ', 'T'));
+  return isNaN(d.getTime()) ? 0 : d.getTime();
 }
 
 function writeSettings_(ss, s) {

@@ -1028,6 +1028,8 @@ const S = {
   mode: 'edit',
   demo: false,
   extraYears: [],
+  removed: [],        // 이 기기에서 지운 작품 id — 시트에 알려 줄 때까지 들고 있습니다(다른 기기 기록을 되살리지 않게)
+  deleted: {},        // id → 지운 시각. 시트의 비석(deletedAt)과 함께 써서 어느 기기에서도 다시 살아나지 않게 합니다
   sync: 'off',
   screen: 'museum',   // 'museum' = 미술관 산책, 'album' = 큰 사진 앨범
   albumScope: 'all',  // 앨범 범위: 'room' = 이 방, 'all' = 전체 작품 (들어올 때마다 '전체 작품'이 기본)
@@ -1046,6 +1048,13 @@ function loadLocal() {
         if (o.character && (PEOPLE[o.character] || (o.character === 'me' && MYCHAR))) S.character = o.character;
         if (o.sheetUrl) S.sheetUrl = o.sheetUrl;
         if (Array.isArray(o.extraYears)) S.extraYears = o.extraYears.map(y => parseInt(y, 10)).filter(y => !isNaN(y));
+        if (Array.isArray(o.removed)) S.removed = o.removed.map(String).filter(Boolean);
+        if (o.deleted && typeof o.deleted === 'object') {
+          Object.keys(o.deleted).forEach(k => { S.deleted[k] = String(o.deleted[k] || ''); });
+        }
+        if (Object.keys(S.deleted).length && Array.isArray(S.artworks)) {
+          S.artworks = S.artworks.filter(a => !S.deleted[a.id] && !a.deletedAt);
+        }
         if (o.view && o.view.year) { S.view = Object.assign(S.view, o.view); S.view.year = parseInt(S.view.year, 10) || BASE_YEAR; }
       }
     }
@@ -1079,11 +1088,14 @@ function pruneThumbs(list) {
 }
 function saveLocal() {
   if (S.mode === 'view') return;      // 관람 전용에서는 기기 데이터를 건드리지 않습니다.
+  const dkeys = Object.keys(S.deleted || {});
+  if (dkeys.length > 500) dkeys.slice(0, dkeys.length - 500).forEach(k => { delete S.deleted[k]; });  // 비석은 최근 500개만
   const real = S.artworks.filter(a => !a.demo);   // 예시 작품은 실제 기록이 아니므로 저장하지 않습니다
   pruneThumbs(real);
   const payload = {
     v: 1, savedAt: nowISO(), settings: S.settings, artworks: real,
-    character: S.character, sheetUrl: S.sheetUrl, extraYears: S.demo ? [] : S.extraYears, view: S.view
+    character: S.character, sheetUrl: S.sheetUrl, extraYears: S.demo ? [] : S.extraYears, view: S.view,
+    removed: S.removed, deleted: S.deleted
   };
   try {
     localStorage.setItem(LS_KEY, JSON.stringify(payload));
@@ -3052,7 +3064,8 @@ function normalizeArt(a) {
     driveUrl: a.driveUrl || '',
     driveThumb: a.driveThumb || a.thumbUrl || '',
     createdAt: a.createdAt || nowISO(),
-    updatedAt: a.updatedAt || a.createdAt || nowISO()
+    updatedAt: a.updatedAt || a.createdAt || nowISO(),
+    deletedAt: String(a.deletedAt || '')
   };
   const ps = parsePhotos(a.photos);
   if (ps) {
@@ -3086,6 +3099,15 @@ function mergePhotoLists(primary, secondary) {
     };
   });
 }
+function tsVal_(s) {
+  // '2026-12-06T11:00:00.000Z' 와 '2026-12-06 11:00' 를 같은 기준(밀리초)으로 비교합니다
+  if (!s) return 0;
+  if (s instanceof Date) return s.getTime();
+  const t = String(s).trim();
+  if (!t) return 0;
+  const d = new Date(t.replace(' ', 'T'));
+  return isNaN(d.getTime()) ? 0 : d.getTime();
+}
 function mergeArtworks(local, remote) {
   const map = new Map();
   local.forEach(a => map.set(a.id, Object.assign({}, a)));
@@ -3093,7 +3115,7 @@ function mergeArtworks(local, remote) {
     const r = normalizeArt(r0);
     const l = map.get(r.id);
     if (!l) { map.set(r.id, r); return; }
-    const newerRemote = String(r.updatedAt) > String(l.updatedAt);
+    const newerRemote = tsVal_(r.updatedAt) > tsVal_(l.updatedAt);
     const merged = newerRemote ? Object.assign({}, l, r) : Object.assign({}, r, l);
     merged.thumb = merged.thumb || l.thumb || r.thumb;
     merged.driveFileId = merged.driveFileId || l.driveFileId || r.driveFileId;
@@ -3115,36 +3137,80 @@ function schedulePush(delay) {
   clearTimeout(pushTimer);
   pushTimer = setTimeout(() => { pushSave(); }, delay || 1200);
 }
+/* 시트의 최신 목록을 먼저 받아 id 기준으로 합칩니다.
+   다른 기기·아이가 넣은 작품을 덮어써 사라지게 하지 않으려면 저장 전에 반드시 거칩니다. */
+function pullLatest(opts) {
+  opts = opts || {};
+  if (!S.sheetUrl || S.demo) return Promise.resolve(false);
+  return jsonp('load', '', 20000).then(data => {
+    if (!data || data.ok !== true) throw new Error((data && data.error) || '불러오기 실패');
+    const remoteArts = Array.isArray(data.artworks) ? data.artworks.map(normalizeArt) : [];
+    // 시트의 비석(deletedAt)을 이 기기에도 새깁니다 — 지운 작품은 어느 기기에서도 다시 살아나지 않습니다.
+    remoteArts.forEach(r => { if (r.deletedAt) S.deleted[r.id] = r.deletedAt; });
+    const alive = remoteArts.filter(r => !r.deletedAt && !S.deleted[r.id]);
+    const before = S.artworks.length;
+    let list = mergeArtworks(S.artworks.filter(a => !S.deleted[a.id] && !a.deletedAt), alive);
+    // 이 기기에서 지운 작품은 다시 살리지 않습니다(시트에 지우라고 알릴 때까지)
+    if (S.removed.length) list = list.filter(a => S.removed.indexOf(a.id) < 0);
+    S.artworks = list;
+    S.backendVersion = String(data.version || S.backendVersion || '');
+    if (data.settings && typeof data.settings === 'object') {
+      const clean = {};
+      Object.keys(DEFAULT_SETTINGS).forEach(k => {
+        if (data.settings[k] != null && String(data.settings[k]).trim()) clean[k] = String(data.settings[k]).trim();
+      });
+      S.settings = Object.assign({}, DEFAULT_SETTINGS, clean);
+    }
+    saveLocal();
+    if (S.artworks.length !== before) renderChrome();
+    return true;
+  }).catch(err => {
+    console.warn('load:', err && err.message ? err.message : err);
+    if (opts.throwErr) throw err;
+    return false;
+  });
+}
 function pushSave() {
   if (!S.sheetUrl || S.demo || S.mode === 'view') return Promise.resolve();
-  setSync('wait', '저장 중…');
-  const payload = {
-    action: 'save', app: 'kidsgallery', version: APP_VERSION,
-    settings: S.settings,
-    artworks: S.artworks.map(a => ({
-      id: a.id, date: a.date, artist: a.artist, title: a.title, memo: a.memo,
-      driveFileId: a.driveFileId || '', driveUrl: a.driveUrl || '', thumbUrl: a.driveThumb || '',
-      photos: (a.photos || []).map(p => ({
-        id: p.id, fileId: p.fileId || '', url: p.url || '', thumbUrl: p.thumbUrl || '',
-        // 드라이브에 아직 없는 사진만 작은 미리보기를 시트에 함께 넣어 둘을 잃지 않게 합니다.
-        thumb: (!p.fileId && !p.thumbUrl) ? (p.thumb || '') : '',
-        w: p.w || 0, h: p.h || 0, rot: p.rot || 0
-      })),
-      createdAt: a.createdAt, updatedAt: a.updatedAt
-    }))
-  };
-  return postJSON(payload, 60000).then(res => {
-    if (res && res.ok) { setSync('on', '시트에 저장됨'); }
-    else if (res && res.error && res.error.indexOf('빈 목록') >= 0) {
-      // 시트에 기록이 남아 있는데 앱이 빈 목록을 보낸 경우 — 안전장치가 막았습니다.
-      setSync('err', '시트에 기록이 남아 있음');
-      toast('마지막 작품은 구글 시트에서 직접 지워 주세요');
-    } else {
-      setSync('err', '시트 저장 실패');
-      if (res && res.error) console.warn('save:', res.error);
+  setSync('wait', '시트와 맞추는 중…');
+  // 최신 시트를 먼저 받아 합친 뒤에 보냅니다(목록 통째 교체로 남의 작품을 지우지 않게).
+  return pullLatest({}).then(pulled => {
+    if (!pulled) {
+      // 시트의 최신 내용을 모르는 채로 통째 저장하면 다른 기기의 작품이 사라집니다. 보내지 않고 미룹니다.
+      setSync('err', '시트 확인 실패 · 저장 미룸');
+      return null;
     }
-    return res;
-  }).catch(() => { setSync('err', '시트 저장 실패'); });
+    setSync('wait', '저장 중…');
+    return postJSON({
+      action: 'save', app: 'kidsgallery', version: APP_VERSION,
+      settings: S.settings,
+      remove: S.removed.concat(Object.keys(S.deleted)).filter((v, i, arr) => arr.indexOf(v) === i),
+      artworks: S.artworks.map(a => ({
+        id: a.id, date: a.date, artist: a.artist, title: a.title, memo: a.memo,
+        driveFileId: a.driveFileId || '', driveUrl: a.driveUrl || '', thumbUrl: a.driveThumb || '',
+        photos: (a.photos || []).map(p => ({
+          id: p.id, fileId: p.fileId || '', url: p.url || '', thumbUrl: p.thumbUrl || '',
+          // 드라이브에 아직 없는 사진만 작은 미리보기를 시트에 함께 넣어 둘을 잃지 않게 합니다.
+          thumb: (!p.fileId && !p.thumbUrl) ? (p.thumb || '') : '',
+          w: p.w || 0, h: p.h || 0, rot: p.rot || 0
+        })),
+        createdAt: a.createdAt, updatedAt: a.updatedAt
+      }))
+    }, 60000).then(res => {
+      if (res && res.ok) {
+        S.removed = []; saveLocal();
+        setSync('on', '시트에 저장됨');
+      } else if (res && res.error && res.error.indexOf('빈 목록') >= 0) {
+        // 시트에 기록이 남아 있는데 앱이 빈 목록을 보낸 경우 — 안전장치가 막았습니다.
+        setSync('err', '시트에 기록이 남아 있음');
+        toast('마지막 작품은 구글 시트에서 직접 지워 주세요');
+      } else {
+        setSync('err', '시트 저장 실패');
+        if (res && res.error) console.warn('save:', res.error);
+      }
+      return res;
+    }).catch(() => { setSync('err', '시트 저장 실패'); });
+  });
 }
 async function connectSheet(url, silent) {
   const prev = S.sheetUrl;
@@ -3153,18 +3219,7 @@ async function connectSheet(url, silent) {
   try {
     const res = await jsonp('ping', '');
     if (!res || res.ok !== true) throw new Error((res && res.error) || '연결 확인 실패');
-    const data = await jsonp('load', '');
-    if (!data || data.ok !== true) throw new Error((data && data.error) || '불러오기 실패');
-    S.backendVersion = String(data.version || res.version || '');
-    const remoteArts = Array.isArray(data.artworks) ? data.artworks.map(normalizeArt) : [];
-    S.artworks = mergeArtworks(S.artworks, remoteArts);
-    if (data.settings && typeof data.settings === 'object') {
-      const clean = {};
-      Object.keys(DEFAULT_SETTINGS).forEach(k => {
-        if (data.settings[k] != null && String(data.settings[k]).trim()) clean[k] = String(data.settings[k]).trim();
-      });
-      S.settings = Object.assign({}, DEFAULT_SETTINGS, clean);
-    }
+    await pullLatest({ throwErr: true });
     S.demo = false;
     saveLocal();
     renderChrome();
@@ -3207,27 +3262,11 @@ async function flushPending() {
 async function autoConnect() {
   if (!S.sheetUrl || S.demo) return;
   setSync('wait', '불러오는 중…');
-  try {
-    const data = await jsonp('load', '');
-    if (data && data.ok) {
-      S.backendVersion = String(data.version || '');
-      const remoteArts = Array.isArray(data.artworks) ? data.artworks.map(normalizeArt) : [];
-      S.artworks = mergeArtworks(S.artworks, remoteArts);
-      if (data.settings && typeof data.settings === 'object') {
-        const clean = {};
-        Object.keys(DEFAULT_SETTINGS).forEach(k => {
-          if (data.settings[k] != null && String(data.settings[k]).trim()) clean[k] = String(data.settings[k]).trim();
-        });
-        S.settings = Object.assign({}, DEFAULT_SETTINGS, clean);
-      }
-      saveLocal();
-      renderChrome();
-      setSync('on', '시트 연결됨');
-      flushPending();
-    } else {
-      setSync('err', '연결 확인 필요');
-    }
-  } catch (e) {
+  const ok = await pullLatest({});
+  if (ok) {
+    setSync('on', '시트 연결됨');
+    flushPending();
+  } else {
     setSync('err', '연결 확인 필요');
   }
 }
@@ -4127,6 +4166,9 @@ function deleteCurrent() {
   if (!a) return;
   if (!confirm('「' + (a.title || '이 작품') + '」을(를) 목록에서 지울까요?\n드라이브 원본 사진은 지워지지 않습니다.')) return;
   S.artworks = S.artworks.filter(x => x.id !== a.id);
+  const delAt = nowISO();
+  S.deleted[a.id] = delAt;                                 // 비석 — 다른 기기가 옛 목록으로 되살리지 못하게
+  if (S.removed.indexOf(a.id) < 0) S.removed.push(a.id);   // 시트에도 지우라고 알립니다
   ensurePhotos(a).forEach(p => Pending.del(pendingKey(a.id, p.id)));
   Pending.del(a.id);
   saveLocal();
