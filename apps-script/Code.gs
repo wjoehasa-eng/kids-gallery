@@ -299,8 +299,8 @@ function saveAll_(req) {
       var dOld = p.length ? dateStr_(p[1]) : '';
       var date = dReq || dOld;
       if (!date) continue;
+      if (removeMap[id]) continue;      // 지우라고 한 작품은 2)에서 비석으로 적습니다(seen 을 세우지 않음)
       seen[id] = true;
-      if (removeMap[id]) continue;                       // 지우라고 한 작품은 2)에서 비석으로 적습니다
       if (p.length && ts_(p[11]) > ts_(a.updatedAt)) { values.push(rowOf_(p, id, date, now)); continue; }
       if (p.length && str_(p[13])) { values.push(rowOf_(p, id, date, now)); continue; }   // 이미 지운 작품은 되살리지 않음
       var driveFileId = str_(a.driveFileId) || str_(p[7]);
