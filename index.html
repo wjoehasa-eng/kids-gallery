@@ -354,7 +354,15 @@
     border-bottom:1px solid rgba(84,58,40,.08)}
   .album-head h2{margin:0;font-size:19px;letter-spacing:-.02em;font-weight:800}
   .album-head .cnt{font-size:14px;color:#6B564A;font-weight:800}
-  .seg.scope{margin-left:auto}
+
+  /* 범위 버튼·차례 보기 버튼은 줄의 오른쪽 끝에 붙여, 좁은 화면에서 줄이 넘어가도 오른쪽에 서게 합니다 */
+  @media (max-width:700px){
+    .album-head .btn.play{margin-left:auto}
+  }
+  /* 앨범 범위(이 방 / 전체 작품) — 앨범 화면에서만 보이고, 놓인 줄의 오른쪽 끝에 붙습니다 */
+  .seg.scope{margin-left:auto;flex:0 0 auto;display:none}
+  body.album-mode .seg.scope{display:inline-flex}
+  .strips .seg.scope{overflow:visible}
   .seg.scope button{font-size:14px;padding:9px 14px;border-radius:11px;min-height:42px;font-weight:800}
   .album-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(272px,1fr));gap:16px;padding:4px 2px}
   .acard{border:0;background:#fff;border-radius:20px;overflow:hidden;text-align:left;display:flex;flex-direction:column;
@@ -640,6 +648,11 @@
   <!-- 위에서부터 연도 → 전시실(1~4실) → 사람 순으로 놓습니다 -->
   <div class="strips floorsrow">
     <div class="seg floors" id="floorChips" aria-label="층 선택"></div>
+    <!-- 앨범 범위(이 방 / 전체 작품) — 좁은 화면에서는 연도 칩 줄 오른쪽 빈자리에, 넓은 화면에서는 앨범 머리 오른쪽에 놓습니다(placeAlbumScope) -->
+    <div class="seg scope" id="albumScope" role="tablist" aria-label="앨범 범위">
+      <button data-scope="room" role="tab" aria-selected="false">이 방</button>
+      <button data-scope="all" class="on" role="tab" aria-selected="true">전체 작품</button>
+    </div>
   </div>
   <div class="strips">
     <div class="seg" id="rooms" role="tablist" aria-label="전시실"></div>
@@ -674,10 +687,6 @@
       <h2>📖 큰 사진 앨범</h2>
       <span class="cnt" id="albumCount"></span>
       <button class="btn play" id="btnSlideshow" aria-label="차례로 자동 감상">▶ 차례로 보기</button>
-      <div class="seg scope" id="albumScope" role="tablist" aria-label="앨범 범위">
-        <button data-scope="room" role="tab" aria-selected="false">이 방</button>
-        <button data-scope="all" class="on" role="tab" aria-selected="true">전체 작품</button>
-      </div>
     </div>
     <div class="album-tools">
       <div class="searchbox">
@@ -984,7 +993,7 @@
 'use strict';
 
 /* ─────────────────────────── 0. 상수 ─────────────────────────── */
-const APP_VERSION = '2.5.0';
+const APP_VERSION = '2.5.1';
 const LS_KEY = 'kids-gallery.v1';
 const LS_PREFS = 'kids-gallery.prefs';
 const LS_MYCHAR = 'kids-gallery.mychar';   // 관람자 본인 캐릭터 — 이 브라우저에만 저장합니다
@@ -4282,6 +4291,16 @@ function renderAlbumSummary(list) {
   if (notes) pills.push('<span class="sum-pill love" title="칭찬 한마디">💬 <b>' + notes + '</b></span>');
   box.innerHTML = pills.join('');
 }
+/* 앨범 범위 버튼이 놓일 자리 — 좁은 화면은 연도 칩 줄 오른쪽(필터와 한 줄), 넓은 화면은 앨범 머리 오른쪽. */
+const scopeNarrow = window.matchMedia ? window.matchMedia('(max-width: 700px)') : null;
+function placeAlbumScope() {
+  const el = document.getElementById('albumScope');
+  if (!el) return;
+  const host = (scopeNarrow && scopeNarrow.matches)
+    ? document.querySelector('.floorsrow')
+    : document.querySelector('.album-head');
+  if (host && el.parentElement !== host) host.appendChild(el);
+}
 /* 앨범 범위(이 방 / 전체 작품) — '이 방'으로 바꿀 때 연도가 '전체'면 지금 층으로 맞춥니다. */
 function setAlbumScope(scope) {
   S.albumScope = scope === 'room' ? 'room' : 'all';
@@ -5324,6 +5343,8 @@ function init() {
   useRoom(S.view.room);
 
   bindEvents();
+  placeAlbumScope();
+  if (scopeNarrow && scopeNarrow.addEventListener) scopeNarrow.addEventListener('change', placeAlbumScope);
   initPad();
   resize();
   if (!ttsSupported()) { const sb = $('#artSpeak'); if (sb) sb.hidden = true; }   // 지원하지 않는 브라우저에서는 조용히 숨깁니다
