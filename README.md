@@ -241,8 +241,9 @@ python3 work/kids-gallery-verify/v251/verify-live.py
   - 390·360·700·701·1024·1280 전부 **가로 넘침 0px**, 콘솔·페이지 오류 0건
   - 회귀: 검색·정렬(오래된순)·유형 필터·작품 크게 보기 정상
   - **PWA** — `sw.js` 캐시 `kids-gallery-v2.5.1`, 서비스 워커 등록
-- **라이브 검증** — `verification/2026-12-09-v251/live-result.json`,
-  화면: `downloads/kids-gallery-v251-desktop.png` · `downloads/kids-gallery-v251-mobile.png`
+- **라이브 37개 점검 전부 통과** (배포 뒤 실제 주소에서) — `verification/2026-12-09-v251/live-result.json`
+  - 배포된 버전 2.5.1·서비스워커 캐시 `kids-gallery-v2.5.1`, 모바일·데스크톱 자리·정렬·한 줄·가로 넘침·전환, 콘솔 오류 0건
+  - 화면: `downloads/kids-gallery-v251-desktop.png`(데스크톱 1280×900) · `downloads/kids-gallery-v251-mobile.png`(모바일 390×844)
 
 ## 10. 검증 기록 (2026-12-09 · v2.5.0)
 
@@ -273,7 +274,7 @@ node work/kids-gallery-verify/v250/gs-test.js
 
 ---
 
-## 10. 아직 하지 않은 것 (다음 단계)
+## 11. 아직 하지 않은 것 (다음 단계)
 
 - 사진 **순서를 손으로 끌어 옮기는** 기능은 없습니다(타일을 눌러 대표만 바꿉니다).
 - 액자를 벽에서 끌어 옮기거나 방 순서를 손으로 바꾸는 기능은 없습니다(날짜 순서 자동).
