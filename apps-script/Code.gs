@@ -1,5 +1,5 @@
 /**
- * 가족 미술관 — 구글 시트 + 드라이브 백엔드 (Google Apps Script) v1.2.0
+ * 가족 미술관 — 구글 시트 + 드라이브 백엔드 (Google Apps Script) v1.3.0
  * =====================================================================
  * 아이들의 작품 사진 원본은 구글 드라이브 폴더에, 목록 정보는 구글 시트에 쌓입니다.
  * 집에서 쓰는 웹앱(index.html)이 이 웹 앱에 접속해 읽고 씁니다.
@@ -20,6 +20,14 @@
  *
  *  코드를 고친 뒤에는 반드시 배포 → 배포 관리 → 수정(연필) → 버전: 새 버전 → 배포.
  *
+ * ── v1.3.0 에서 달라진 점 (앱 v2.5.0 — 작품 종류·하트·칭찬 한마디) ─────────────
+ *  · 작품목록 시트 뒤에 kind(종류) · likes(하트 수) · cheers(칭찬 한마디 JSON) 열이 붙었습니다.
+ *    기존 시트는 머리글만 자동으로 덧붙고, 예전 열 순서는 그대로라 예전 앱과 호환됩니다.
+ *  · load·save 가 세 값을 함께 읽고 씁니다. save 는 하트를 큰 값으로, 칭찬은 id 기준으로 합칩니다
+ *    (시트에 쌓인 하트·칭찬이 기기 저장으로 줄어들지 않습니다).
+ *  · 관람 전용 링크(#v=)에서 오는 POST {action:'cheer'} 를 실제로 처리합니다(LockService 로 동시 수정 보호).
+ *  · 설정 탭에 artist1Birth · artist2Birth(아이 출생 연월)도 함께 저장합니다.
+ *
  * ── v1.1.0 에서 달라진 점 (앱 v2.2.0 — 사진 회전·여러 장) ────────────────────
  *  · 작품목록 시트에 photos 열(13번째)이 생겼습니다. 기존 12열 시트는 머리글만 자동으로 덧붙습니다.
  *  · upload 한 번에 사진 여러 장(images)을 받아 모두 드라이브에 저장합니다.
@@ -27,8 +35,12 @@
  *
  * ── 시트 구성 (없으면 자동으로 만듭니다) ──────────────────────────────
  *  · 작품목록 : id | date | year | room | artist | title | memo |
- *               driveFileId | driveUrl | thumbUrl | createdAt | updatedAt | photos
+ *               driveFileId | driveUrl | thumbUrl | createdAt | updatedAt | photos | deletedAt |
+ *               kind | likes | cheers
  *      - date  : 전시 날짜(YYYY-MM-DD). 연도·분기(전시실)는 이 날짜에서 정해집니다.
+ *      - kind  : draw(그림) / craft(만들기) / write(글·편지) / etc(상장·기타). 비면 draw.
+ *      - likes : 가족이 보낸 하트 수. save·cheer 모두 큰 값을 남깁니다.
+ *      - cheers: 칭찬 한마디 JSON [{"id":"…","by":"할머니","text":"최고야!","at":"2026-12-09T…"}, …]
  *      - artist: a1 / a2  (아이 1 / 아이 2)
  *      - year  : 2026 …
  *      - room  : 1~4  (1실 1~3월 · 2실 4~6월 · 3실 7~9월 · 4실 10~12월)
@@ -61,6 +73,11 @@
  *  POST {action:'upload', images:['data:…','data:…'], date, year, room, artist, title}
  *                                        사진 여러 장을 한 번에(최대 10장) → { files:[{fileId,url,thumbUrl}, …] }
  *                                        옛 앱(v1.0.0)이 보내는 image 한 장도 그대로 받습니다.
+ *  POST {action:'cheer', artId, like?, likes?, note?}
+ *                                        관람 전용 링크에서 하트·칭찬 한마디를 남깁니다.
+ *                                        like:true 또는 likes:숫자 → 하트(큰 값 병합, 줄이지 않음)
+ *                                        note:{id,by,text,at} → 칭찬 한마디(같은 id는 한 번만)
+ *                                        → { ok, artId, likes, added, cheers:[…] }
  *
  * ── 안전장치 ────────────────────────────────────────────────────────
  *  · 저장 요청이 비어 있는데 시트에 기록이 있으면, 기존 기록을 지우지 않고 거부합니다.
@@ -85,16 +102,21 @@
  *  웹 앱에서 시트를 찾지 못한다는 오류가 나면, 시트 주소의 /d/<ID>/ 부분을 여기에 넣고 다시 배포하세요. */
 var SHEET_ID = '';
 
-var BACKEND_VERSION = '1.2.0';
+var BACKEND_VERSION = '1.3.0';
 var ROOT_NAME = '가족미술관_작품원본';
 var SHARE_ARTWORK = true;
 var MAX_IMAGE_BYTES = 12 * 1024 * 1024;
 var MAX_PHOTOS = 10;            // 한 작품에 담는 사진 수 상한 (앱과 같음)
+var MAX_CHEERS = 500;           // 한 작품에 남기는 칭찬 한마디 상한(무한히 늘지 않게)
 
 var TABS = { works: '작품목록', settings: '설정' };
+/* 열 순서는 예전 시트와 호환되도록 앞 14열을 그대로 두고 뒤에 세 열을 덧붙였습니다. */
 var HEAD = ['id', 'date', 'year', 'room', 'artist', 'title', 'memo',
-            'driveFileId', 'driveUrl', 'thumbUrl', 'createdAt', 'updatedAt', 'photos', 'deletedAt'];
-var SETTING_KEYS = ['museumTitle', 'artist1', 'artist2', 'dadName', 'momName', 'kid1Name', 'kid2Name'];
+            'driveFileId', 'driveUrl', 'thumbUrl', 'createdAt', 'updatedAt', 'photos', 'deletedAt',
+            'kind', 'likes', 'cheers'];
+var COL = { kind: 15, likes: 16, cheers: 17 };   // 1부터 세는 열 번호 (O · P · Q 열)
+var ART_KINDS = ['draw', 'craft', 'write', 'etc'];
+var SETTING_KEYS = ['museumTitle', 'artist1', 'artist2', 'artist1Birth', 'artist2Birth', 'dadName', 'momName', 'kid1Name', 'kid2Name'];
 var ROOM_LABEL = { 1: '1실_1~3월', 2: '2실_4~6월', 3: '3실_7~9월', 4: '4실_10~12월' };
 var ARTIST_KEY = { a1: '아이1', a2: '아이2' };
 
@@ -126,6 +148,7 @@ function doPost(e) {
     var action = req.action || 'ping';
     if (action === 'save') return out_(saveAll_(req));
     if (action === 'upload') return out_(uploadImages_(req));
+    if (action === 'cheer') return out_(cheer_(req));
     if (action === 'load') return out_(loadAll_());
     return out_({ ok: true, app: 'kidsgallery', version: BACKEND_VERSION });
   } catch (err) {
@@ -164,6 +187,10 @@ function tab_(name, headers) {
 }
 
 function ensureHeader_(sh, headers) {
+  // 예전 시트의 열 수가 모자라면(새 열을 덧붙일 자리) 먼저 열을 늘려 둡니다.
+  if (sh.getMaxColumns() < headers.length) {
+    sh.insertColumnsAfter(sh.getMaxColumns(), headers.length - sh.getMaxColumns());
+  }
   var first = sh.getRange(1, 1, 1, Math.max(headers.length, 1)).getValues()[0];
   var empty = true;
   for (var i = 0; i < first.length; i++) if (String(first[i]).length) { empty = false; break; }
@@ -238,7 +265,11 @@ function readWorks_(ss) {
       updatedAt: String(r[11] == null ? '' : r[11]),
       photos: photosList_(r[12]),
       // 지운 작품의 흔적(비석). 다른 기기가 옛 목록으로 되살리지 못하게 남겨 둡니다.
-      deletedAt: String(r[13] == null ? '' : r[13])
+      deletedAt: String(r[13] == null ? '' : r[13]),
+      // 앱 v2.5.0 — 작품 종류 · 하트 · 칭찬 한마디 (예전 시트에서는 빈 값 → 기본값)
+      kind: kindOf_(r[14]),
+      likes: likesNum_(r[15]),
+      cheers: cheersList_(r[16])
     });
   }
   out.sort(function (a, b) { return String(a.date).localeCompare(String(b.date)); });
@@ -301,8 +332,12 @@ function saveAll_(req) {
       if (!date) continue;
       if (removeMap[id]) continue;      // 지우라고 한 작품은 2)에서 비석으로 적습니다(seen 을 세우지 않음)
       seen[id] = true;
-      if (p.length && ts_(p[11]) > ts_(a.updatedAt)) { values.push(rowOf_(p, id, date, now)); continue; }
-      if (p.length && str_(p[13])) { values.push(rowOf_(p, id, date, now)); continue; }   // 이미 지운 작품은 되살리지 않음
+      // 종류·하트·칭찬은 시트가 더 최신이어도 합쳐서 남깁니다(관람자가 보낸 하트가 사라지지 않게).
+      var kind = kindOf_(str_(a.kind) || str_(p[14]));
+      var likes = Math.max(likesNum_(a.likes), likesNum_(p[15]));
+      var cheers = cheersJson_(a.cheers, p[16]);
+      if (p.length && ts_(p[11]) > ts_(a.updatedAt)) { values.push(rowOf_(p, id, date, now, kind, likes, cheers)); continue; }
+      if (p.length && str_(p[13])) { values.push(rowOf_(p, id, date, now, kind, likes, cheers)); continue; }   // 이미 지운 작품은 되살리지 않음
       var driveFileId = str_(a.driveFileId) || str_(p[7]);
       var driveUrl = str_(a.driveUrl) || str_(p[8]);
       var thumbUrl = str_(a.thumbUrl) || str_(p[9]);
@@ -314,7 +349,8 @@ function saveAll_(req) {
         str_(a.createdAt) || str_(p[10]) || now,
         str_(a.updatedAt) || now,
         photosJson_(a.photos, p[12]),
-        str_(a.deletedAt) || ''
+        str_(a.deletedAt) || '',
+        kind, likes, cheers
       ]);
     }
 
@@ -358,13 +394,73 @@ function saveAll_(req) {
   }
 }
 
-/** 시트 한 줄(14열)을 정리해 다시 쓸 수 있는 형태로 만듭니다. */
-function rowOf_(p, id, date, now) {
+/** 관람 전용 링크에서 오는 하트 · 칭찬 한마디 (앱 v2.5.0)
+ *  POST { action:'cheer', artId, like?:true|false, likes?:숫자, delta?:±1, note?:{id,by,text,at} }
+ *  · 하트는 줄이지 않고 더 큰 값을 남깁니다(여러 기기·관람자가 동시에 눌러도 합쳐집니다).
+ *  · 칭찬 한마디는 id 기준으로 중복을 빼고 덧붙입니다.
+ *  · updatedAt 은 건드리지 않습니다 — 하트 때문에 다른 기기의 수정이 "옛 기록"으로 밀리지 않게.
+ */
+function cheer_(req) {
+  var lock = LockService.getScriptLock();
+  lock.waitLock(20000);
+  try {
+    var artId = str_(req.artId).trim();
+    if (!artId) return { ok: false, error: 'artId가 없습니다.' };
+
+    var ss = ss_();
+    var sh = ensureHeader_(tab_(TABS.works, HEAD), HEAD);
+    var rows = sh.getLastRow() > 1 ? sh.getLastRow() - 1 : 0;
+    if (!rows) return { ok: false, error: '아직 걸린 작품이 없습니다.' };
+
+    var ids = sh.getRange(2, 1, rows, 1).getValues();
+    var rowNo = 0;
+    for (var i = 0; i < ids.length; i++) {
+      if (str_(ids[i][0]).trim() === artId) { rowNo = i + 2; break; }
+    }
+    if (!rowNo) return { ok: false, error: '작품을 찾지 못했습니다.' };
+
+    var row = sh.getRange(rowNo, 1, 1, HEAD.length).getValues()[0];
+    if (str_(row[13]).trim()) return { ok: false, error: '지운 작품입니다.' };   // 비석
+
+    var curLikes = likesNum_(row[15]);
+    var curCheers = cheersList_(row[16]);
+
+    // 하트 — 증가/최댓값 병합
+    var nextLikes = curLikes;
+    var want = Number(req.likes);
+    if (!isNaN(want) && want >= 0) nextLikes = Math.max(nextLikes, Math.floor(want));
+    var addLike = (req.like === true) || (str_(req.type) === 'like' && !(Number(req.delta) < 0));
+    if (addLike) nextLikes = Math.max(nextLikes, curLikes + 1);
+
+    // 칭찬 한마디 — 같은 id는 한 번만
+    var added = false;
+    var note = null;
+    if (req.note && typeof req.note === 'object' && str_(req.note.text).trim()) note = req.note;
+    else if (str_(req.text).trim()) note = { id: req.id, by: req.by, text: req.text, at: req.at };
+    if (note) {
+      var merged = mergeCheers_(curCheers, [note]);
+      if (merged.length > curCheers.length) { curCheers = merged; added = true; }
+    }
+
+    if (nextLikes !== likesNum_(row[15]) || added) {
+      sh.getRange(rowNo, COL.kind, 1, 3).setValues([[kindOf_(row[14]), nextLikes, curCheers.length ? JSON.stringify(curCheers) : '']]);
+    }
+    return { ok: true, artId: artId, likes: nextLikes, added: added, cheers: curCheers };
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+/** 시트 한 줄(17열)을 정리해 다시 쓸 수 있는 형태로 만듭니다. */
+function rowOf_(p, id, date, now, kind, likes, cheers) {
   return [
     id, date, Number(date.slice(0, 4)), quarter_(date),
     str_(p[4]) === 'a2' ? 'a2' : 'a1',
     str_(p[5]), str_(p[6]), str_(p[7]), str_(p[8]), str_(p[9]),
-    str_(p[10]) || now, str_(p[11]) || now, str_(p[12]), str_(p[13])
+    str_(p[10]) || now, str_(p[11]) || now, str_(p[12]), str_(p[13]),
+    kind == null ? kindOf_(p[14]) : kind,
+    likes == null ? likesNum_(p[15]) : likes,
+    cheers == null ? str_(p[16]) : cheers
   ];
 }
 
@@ -482,6 +578,72 @@ function uploadImages_(req) {
     thumbUrl: first.thumbUrl,
     errors: errors
   };
+}
+
+/* ------------------------------------------------------------------ 종류·하트·칭찬 */
+
+/** 작품 종류 — 모르는 값이나 빈 값은 draw 로 다룹니다. */
+function kindOf_(v) {
+  var s = str_(v).trim();
+  return ART_KINDS.indexOf(s) >= 0 ? s : 'draw';
+}
+
+/** 하트 수 — 숫자가 아니면 0, 음수는 0. */
+function likesNum_(v) {
+  var n = Number(v);
+  if (isNaN(n) || n < 0) return 0;
+  return Math.floor(n);
+}
+
+/** 칭찬 한마디(JSON 문자열 또는 배열) → [{id, by, text, at}] */
+function cheersList_(v) {
+  var arr = v;
+  if (typeof v === 'string') {
+    var s = v.trim();
+    if (!s) return [];
+    try { arr = JSON.parse(s); } catch (e) { return []; }
+  }
+  if (!Array.isArray(arr)) return [];
+  var out = [], ids = {};
+  for (var i = 0; i < arr.length && out.length < MAX_CHEERS; i++) {
+    var c = arr[i] || {};
+    var text = str_(c.text).trim().slice(0, 200);
+    if (!text) continue;
+    var by = str_(c.by).trim().slice(0, 40) || '가족';
+    var at = str_(c.at).trim();
+    var key = str_(c.id).trim() || (by + '|' + text + '|' + at);
+    if (ids[key]) continue;
+    ids[key] = true;
+    out.push({ id: key, by: by, text: text, at: at });
+  }
+  return out;
+}
+
+/** 두 칭찬 목록을 id 기준으로 합칩니다(앞의 것을 먼저, 중복은 한 번만). */
+function mergeCheers_(base, add) {
+  var out = [], ids = {};
+  function put(c) {
+    var text = str_(c && c.text).trim().slice(0, 200);
+    if (!text) return;
+    var by = str_(c.by).trim().slice(0, 40) || '가족';
+    var at = str_(c.at).trim();
+    var key = str_(c.id).trim() || (by + '|' + text + '|' + at);
+    if (ids[key]) return;
+    ids[key] = true;
+    out.push({ id: key, by: by, text: text, at: at });
+  }
+  var a = Array.isArray(base) ? base : [];
+  var b = Array.isArray(add) ? add : [];
+  for (var i = 0; i < a.length; i++) put(a[i]);
+  for (var j = 0; j < b.length; j++) put(b[j]);
+  if (out.length > MAX_CHEERS) out = out.slice(out.length - MAX_CHEERS);
+  return out;
+}
+
+/** 요청의 칭찬 + 시트의 칭찬 → 시트에 넣을 JSON 문자열 */
+function cheersJson_(v, prev) {
+  var list = mergeCheers_(cheersList_(prev), cheersList_(v));
+  return list.length ? JSON.stringify(list) : '';
 }
 
 /* 시트 photos 열(JSON 문자열) → 배열 */

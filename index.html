@@ -6,6 +6,11 @@
 <title>우리 가족 미술관</title>
 <meta name="theme-color" content="#FBF3E8" />
 <meta name="description" content="아이들의 작품을 모아 두고 가족이 함께 걸어 다니며 보는 작은 미술관 — 큰 사진 앨범으로 어른도 편하게" />
+<meta property="og:type" content="website" />
+<meta property="og:title" content="우리 가족 미술관" />
+<meta property="og:description" content="아이들의 소중한 그림과 만들기 작품을 한눈에 — 어른도 편한 큰 사진 앨범" />
+<meta property="og:image" content="icon-192.png" />
+<meta name="twitter:card" content="summary" />
 <link rel="manifest" href="manifest.webmanifest" />
 <link rel="icon" href="icon-192.png" />
 <link rel="apple-touch-icon" href="icon-192.png" />
@@ -202,9 +207,10 @@
   .x.floating{position:absolute;right:12px;top:12px;z-index:3;background:rgba(255,255,255,.92);box-shadow:var(--shadow)}
 
   .field{display:flex;flex-direction:column;gap:5px;font-size:11.5px;color:var(--ink2);font-weight:600}
-  .field input,.field select{border:1px solid var(--line);background:#fff;border-radius:11px;padding:10px 12px;
+  .field input,.field select,.field textarea{border:1px solid var(--line);background:#fff;border-radius:11px;padding:10px 12px;
     font-size:14px;font-family:inherit;color:var(--ink);font-weight:500;width:100%;outline:none;transition:border .15s,box-shadow .15s}
-  .field input:focus,.field select:focus{border-color:rgba(192,118,90,.55);box-shadow:0 0 0 3px rgba(192,118,90,.12)}
+  .field textarea{resize:vertical;min-height:78px;line-height:1.55}
+  .field input:focus,.field select:focus,.field textarea:focus{border-color:rgba(192,118,90,.55);box-shadow:0 0 0 3px rgba(192,118,90,.12)}
   .field .sub{font-size:10.5px;font-weight:500;color:var(--ink3);line-height:1.4}
   .row2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
   @media (max-width:460px){ .row2{grid-template-columns:1fr} }
@@ -461,7 +467,135 @@
   @media (min-width:1100px){
     .viewtabs{position:absolute;left:50%;top:calc(10px + env(safe-area-inset-top));transform:translateX(-50%);width:430px}
   }
+
+  /* ── v2.4 추가: 검색·유형·배지·확대·슬라이드쇼·칭찬·어르신 링크 ── */
+  .album-tools{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:4px 4px 12px}
+  .searchbox{position:relative;flex:1 1 200px;min-width:170px;max-width:340px}
+  .searchbox input{width:100%;border:1px solid var(--line);background:rgba(255,255,255,.94);border-radius:13px;
+    padding:9px 34px 9px 34px;font-size:14px;font-family:inherit;color:var(--ink);font-weight:500;outline:none;
+    box-shadow:0 2px 8px rgba(96,64,44,.06);transition:border .15s,box-shadow .15s}
+  .searchbox input:focus{border-color:rgba(192,118,90,.55);box-shadow:0 0 0 3px rgba(192,118,90,.12)}
+  .searchbox .sico{position:absolute;left:11px;top:50%;transform:translateY(-50%);font-size:14px;opacity:.55;pointer-events:none}
+  .searchbox .sclr{position:absolute;right:6px;top:50%;transform:translateY(-50%);border:0;background:transparent;
+    color:#8A7466;width:26px;height:26px;border-radius:50%;font-size:13px;display:grid;place-items:center}
+  .searchbox .sclr:hover{background:rgba(84,58,40,.08)}
+  .seg.kinds{overflow-x:auto;scrollbar-width:none;max-width:100%}
+  .seg.kinds::-webkit-scrollbar{display:none}
+  .seg.kinds button{flex-direction:row;gap:4px;padding:7px 11px;font-size:12.5px;min-height:38px}
+  .seg.kinds button.newchip{color:#9C4B32}
+  .seg.kinds button.newchip.on{background:#C0765A;color:#fff}
+  .btn.play{background:linear-gradient(180deg,#FFFBF6,#F7E8D8);border-color:rgba(192,118,90,.32);color:#8E4A34;
+    font-weight:800;font-size:13.5px;padding:9px 13px;min-height:42px}
+  .btn.play.on{background:#A85F45;color:#fff;border-color:transparent}
+
+  .acard .newbadge{position:absolute;left:12px;top:12px;background:linear-gradient(135deg,#D86A4A,#B84D31);color:#fff;
+    font-size:11px;font-weight:800;letter-spacing:.04em;padding:3px 9px;border-radius:14px;
+    box-shadow:0 3px 10px rgba(176,74,46,.32);pointer-events:none}
+  .acard .cardbadges{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:2px}
+  .kind-pill{display:inline-flex;align-items:center;gap:3px;background:#F6EFE7;color:#6E5748;border-radius:12px;
+    padding:3px 9px;font-size:11.5px;font-weight:700}
+  .backup-pill{display:inline-flex;align-items:center;gap:3px;border-radius:12px;padding:3px 9px;font-size:11px;font-weight:700}
+  .backup-pill.backed{background:#E8F4EA;color:#2E6E3E}
+  .backup-pill.partial{background:#FFF4DE;color:#8D6014}
+  .backup-pill.local{background:#F5ECE6;color:#8A6D5C}
+  .cheer-mini{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:700;color:#B25343;margin-left:auto}
+
+  /* 작품 보기: 슬라이드 진행바 · 확대 · 칭찬 */
+  .slidebar{position:absolute;left:0;right:0;top:0;height:3.5px;background:rgba(255,255,255,.35);z-index:4;overflow:hidden}
+  .slidebar i{display:block;height:100%;width:0;background:linear-gradient(90deg,#D28C6C,#A85F45)}
+  .slidebar.run i{animation:slideprog 5.5s linear infinite}
+  @keyframes slideprog{from{width:0}to{width:100%}}
+  .artview{touch-action:none;user-select:none;-webkit-user-select:none}
+  .artview img{transform-origin:center center;transition:transform .16s ease;will-change:transform}
+  .artview.dragging img{transition:none}
+  .artview.zoomed{cursor:grab}
+  .artview.zoomed.dragging{cursor:grabbing}
+  .artview.zoomed .artnav,.artview.zoomed .photolar{opacity:0;pointer-events:none}
+  .zoomhint{position:absolute;left:12px;top:12px;background:rgba(47,39,33,.74);color:#FFF8F1;font-size:11px;
+    font-weight:700;padding:4px 10px;border-radius:14px;pointer-events:none;z-index:3}
+  .chip.kind{background:#F5EDE4;color:#6B5445}
+
+  .cheerbox{margin-top:14px;padding:12px 14px;border-radius:16px;background:#FBF4EC;border:1px solid rgba(192,118,90,.16);
+    display:flex;flex-direction:column;gap:9px}
+  .cheerhead{display:flex;align-items:center;gap:7px;flex-wrap:wrap}
+  .heartbtn{display:inline-flex;align-items:center;gap:6px;border:1px solid rgba(208,92,76,.28);background:#fff;
+    color:#B84A39;font-size:14px;font-weight:800;padding:7px 14px;border-radius:20px;min-height:40px;
+    box-shadow:0 2px 8px rgba(176,74,56,.08);transition:transform .12s,background .15s}
+  .heartbtn:active{transform:scale(.94)}
+  .heartbtn.on{background:#FCE6E1;border-color:#D06452}
+  .qchips{display:flex;gap:5px;flex-wrap:wrap;margin-left:auto}
+  .qchips button{border:1px solid rgba(84,58,40,.14);background:#fff;color:#5B4638;font-size:12px;font-weight:700;
+    padding:6px 10px;border-radius:16px;min-height:34px;transition:background .12s,transform .1s}
+  .qchips button:active{transform:scale(.95);background:#FBEAE1}
+  .cheerlist{display:flex;flex-direction:column;gap:6px;max-height:132px;overflow-y:auto}
+  .cheerlist:empty{display:none}
+  .cheeritem{background:#fff;border-radius:11px;padding:7px 11px;font-size:13.5px;line-height:1.45;color:#3A2E27;
+    border:1px solid rgba(84,58,40,.06);display:flex;align-items:baseline;gap:7px;flex-wrap:wrap}
+  .cheeritem b{color:#96503A;font-size:13px;flex:0 0 auto}
+  .cheeritem .ct{flex:1 1 140px;word-break:break-word}
+  .cheeritem .cd{font-size:10.5px;color:var(--ink3);margin-left:auto}
+  .cheerform{display:flex;gap:6px;flex-wrap:wrap}
+  .cheerform input{border:1px solid var(--line);background:#fff;border-radius:11px;padding:8px 10px;font-size:13.5px;
+    font-family:inherit;color:var(--ink);outline:none;min-height:40px}
+  .cheerform input:focus{border-color:rgba(192,118,90,.55)}
+  .cheerform .cby{width:84px;flex:0 0 84px}
+  .cheerform .cmsg{flex:1 1 140px;min-width:120px}
+  .cheerform .btn{padding:8px 13px;min-height:40px;font-size:13px}
+
+  .linkcard.featured{border:1.5px solid rgba(192,118,90,.48);background:linear-gradient(180deg,#FFFBF7,#FDF1E6)}
+  .linkcard.featured b{color:#96503A}
+  .linkcard .tag{display:inline-block;background:#A85F45;color:#fff;font-size:10px;font-weight:800;
+    padding:2px 7px;border-radius:10px;margin-right:6px;vertical-align:1px}
+  .pick.kinds{flex-wrap:wrap}
+  .pick.kinds button{min-width:74px;padding:8px 6px;font-size:12px}
+  .artacts .btn.on{background:#A85F45;color:#fff;border-color:transparent}
+
   @media (max-height:520px){ .hint{display:none} .pad{grid-template-columns:38px;grid-template-rows:38px} }
+  @media (max-width:700px){
+    .album-tools{padding:2px 2px 10px;gap:6px}
+    .searchbox{flex:1 1 100%;max-width:none}
+    .btn.play{font-size:12.5px;padding:8px 11px;min-height:38px}
+    .qchips{margin-left:0}
+    .cheerform .cby{width:76px;flex:0 0 76px}
+  }
+
+  /* ── v2.5 추가: 앨범 요약·정렬 · 빠른 작품 찾기 · 읽어주기 · 미전송 사진 ── */
+  .album-bar{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:0 4px 10px}
+  .seg.srt{gap:2px}
+  .seg.srt button{flex-direction:row;padding:6px 11px;font-size:12.5px;font-weight:700;min-height:34px;border-radius:10px}
+  .seg.srt button.on{background:#A85F45;color:#fff;box-shadow:none}
+  .album-sum{display:flex;flex-wrap:wrap;align-items:center;gap:6px;flex:1 1 220px;justify-content:flex-end}
+  .sum-pill{display:inline-flex;align-items:center;gap:4px;background:rgba(255,255,255,.86);border:1px solid rgba(84,58,40,.09);
+    border-radius:999px;padding:5px 11px;font-size:11.5px;font-weight:700;color:#6B564A;white-space:nowrap}
+  .sum-pill b{font-weight:800;color:#3C2F26;font-variant-numeric:tabular-nums}
+  .sum-pill.love{background:#FDEDE8;border-color:rgba(208,92,76,.2);color:#A94A38}
+  .sum-pill.love b{color:#A94A38}
+
+  /* 빠른 작품 찾기 */
+  .find-list{display:flex;flex-direction:column;gap:6px;max-height:min(52vh,440px);overflow-y:auto;overscroll-behavior:contain;padding:2px}
+  .find-row{display:flex;align-items:center;gap:11px;width:100%;text-align:left;border:1px solid rgba(84,58,40,.09);
+    background:#fff;border-radius:14px;padding:8px 10px;transition:background .12s,border-color .12s;min-height:64px}
+  .find-row:hover{background:#FFFBF7;border-color:rgba(192,118,90,.3)}
+  .find-row:active{transform:scale(.995)}
+  .find-row .th{width:50px;height:50px;flex:0 0 50px;border-radius:10px;overflow:hidden;display:grid;place-items:center;
+    background:linear-gradient(160deg,#F8E9DA,#EED9C6);color:#B49C88;font-size:16px}
+  .find-row .th img{width:100%;height:100%;object-fit:cover}
+  .find-row .tx{display:flex;flex-direction:column;gap:2px;min-width:0;flex:1 1 auto}
+  .find-row .tx b{font-size:14.5px;font-weight:800;color:#241C17;letter-spacing:-.01em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .find-row .tx span{font-size:11.5px;font-weight:600;color:#775C4B;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .find-row .go{flex:0 0 auto;font-size:11px;font-weight:800;color:#A85F45}
+  .find-empty{padding:26px 10px;text-align:center;color:#6B564A;font-size:13.5px;line-height:1.65}
+  .find-cap{font-size:11px;font-weight:700;color:var(--ink3);letter-spacing:.03em;padding:0 2px}
+  .searchbox.inline{flex:1 1 auto;max-width:none}
+  .pending-box{background:#FBF4EC;border:1px solid rgba(192,118,90,.16);border-radius:14px;padding:11px 13px;
+    display:flex;flex-direction:column;gap:8px}
+  .pending-box .n{font-size:13px;font-weight:800;color:#96503A}
+
+  @media (max-width:700px){
+    .album-bar{padding:0 2px 8px;gap:6px}
+    .album-sum{flex:1 1 100%;justify-content:flex-start}
+    .find-row .th{width:44px;height:44px;flex-basis:44px}
+  }
 </style>
 </head>
 <body>
@@ -483,9 +617,9 @@
     </div>
     <div class="actions">
       <span class="syncdot" id="syncDot" title="저장 상태"><i></i><span id="syncText">이 기기에 저장</span></span>
-      <button class="btn" id="btnAlbum" aria-label="큰 사진 앨범으로 보기">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="3.5" y="3.5" width="7" height="7" rx="1.6"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.6"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.6"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.6"/></svg>
-        <span class="lbl">앨범</span>
+      <button class="btn" id="btnFind" aria-label="작품 빠르게 찾기" title="작품 찾기 (Ctrl/⌘+K)">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><circle cx="10.8" cy="10.8" r="6.4"/><path d="M15.6 15.6 20.5 20.5"/></svg>
+        <span class="lbl">찾기</span>
       </button>
       <button class="btn" id="btnShare" aria-label="가족에게 보여 주기">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M9.5 13.5a4 4 0 0 0 5.7 0l2.6-2.6a4 4 0 1 0-5.7-5.7l-1 1"/><path d="M14.5 10.5a4 4 0 0 0-5.7 0L6.2 13a4 4 0 1 0 5.7 5.7l1-1"/></svg>
@@ -539,10 +673,27 @@
     <div class="album-head">
       <h2>📖 큰 사진 앨범</h2>
       <span class="cnt" id="albumCount"></span>
+      <button class="btn play" id="btnSlideshow" aria-label="차례로 자동 감상">▶ 차례로 보기</button>
       <div class="seg scope" id="albumScope" role="tablist" aria-label="앨범 범위">
         <button data-scope="room" role="tab" aria-selected="false">이 방</button>
         <button data-scope="all" class="on" role="tab" aria-selected="true">전체 작품</button>
       </div>
+    </div>
+    <div class="album-tools">
+      <div class="searchbox">
+        <span class="sico" aria-hidden="true">🔍</span>
+        <input type="search" id="albumSearch" placeholder="제목 · 메모 검색…" autocomplete="off" aria-label="작품 검색" />
+        <button type="button" class="sclr" id="searchClear" aria-label="검색 지우기" hidden>✕</button>
+      </div>
+      <div class="seg kinds" id="kindFilter" role="tablist" aria-label="작품 유형"></div>
+    </div>
+    <div class="album-bar">
+      <div class="seg srt" id="albumSort" role="tablist" aria-label="정렬">
+        <button data-sort="new" class="on" role="tab" aria-selected="true">최신순</button>
+        <button data-sort="old" role="tab" aria-selected="false">오래된순</button>
+        <button data-sort="love" role="tab" aria-selected="false">❤️ 인기순</button>
+      </div>
+      <div class="album-sum" id="albumSummary" aria-live="polite"></div>
     </div>
     <div class="album-grid" id="albumGrid"></div>
   </section>
@@ -581,13 +732,20 @@
           <button type="button" data-artist="a2">아이 2</button>
         </div></div>
       </div>
+      <div class="field"><span>작품 종류</span><div class="pick kinds" id="kindPick">
+        <button type="button" data-kind="draw" class="on">🎨 그림</button>
+        <button type="button" data-kind="craft">✂️ 만들기</button>
+        <button type="button" data-kind="write">✏️ 글·편지</button>
+        <button type="button" data-kind="etc">🏅 상장·기타</button>
+      </div></div>
       <label class="field"><span>제목</span><input type="text" id="fTitle" maxlength="60" placeholder="예: 무지개 마을" autocomplete="off" /></label>
-      <label class="field"><span>한 줄 메모 <em style="font-style:normal;opacity:.6;font-weight:500">(선택)</em></span>
-        <input type="text" id="fMemo" maxlength="120" placeholder="예: 물감으로 하늘을 칠했어요" autocomplete="off" /></label>
+      <label class="field"><span>작품 이야기 · 메모 <em style="font-style:normal;opacity:.6;font-weight:500">(선택 · 아이가 설명한 말도 남겨 보세요)</em></span>
+        <textarea id="fMemo" rows="3" maxlength="500" placeholder="예: 물감으로 하늘을 칠했어요. 오른쪽에 있는 건 공룡 집이래요."></textarea></label>
       <p class="muted small" id="upNote">사진은 긴 변 1600px로 정리해 올라가요. 구글 시트를 연결하면 원본이 드라이브 폴더에 함께 저장돼요.</p>
     </div>
     <div class="sheet-foot">
       <button class="btn" data-close>취소</button>
+      <button class="btn" id="btnSaveMore">저장 후 계속</button>
       <button class="btn primary" id="btnSaveArt">저장</button>
     </div>
   </div>
@@ -598,6 +756,8 @@
   <div class="sheet art">
     <button class="x floating" data-close aria-label="닫기">✕</button>
     <div class="artview" id="artView">
+      <div class="slidebar" id="slideBar" hidden><i></i></div>
+      <span class="zoomhint" id="zoomHint" hidden>확대 중 · 두 번 눌러 원래대로</span>
       <img id="artImg" alt="" />
       <div class="artnav"><button id="artPrev" aria-label="이전 작품">‹</button><button id="artNext" aria-label="다음 작품">›</button></div>
       <div class="photolar" id="artPhotoBar" hidden>
@@ -608,9 +768,32 @@
     </div>
     <div class="artthumbs" id="artThumbs" hidden></div>
     <div class="artinfo">
-      <div class="artmeta"><span class="chip" id="artArtist"></span><span class="pcount" id="artPhotoCount" hidden></span><span id="artDate"></span><span class="artpos" id="artPos"></span></div>
+      <div class="artmeta">
+        <span class="chip" id="artArtist"></span>
+        <span class="chip kind" id="artKind" hidden></span>
+        <span class="pcount" id="artPhotoCount" hidden></span>
+        <span class="backup-pill" id="artBackup" hidden></span>
+        <span id="artDate"></span>
+        <span class="artpos" id="artPos"></span>
+      </div>
       <h2 id="artTitle"></h2>
       <p id="artMemo"></p>
+      <div class="cheerbox" id="cheerBox">
+        <div class="cheerhead">
+          <button type="button" class="heartbtn" id="btnCheerHeart" aria-label="좋아요 누르기">❤️ 좋아요 <span id="cheerLikes">0</span></button>
+          <div class="qchips" id="quickCheers">
+            <button type="button" data-qcheer="최고야! 👏">최고야! 👏</button>
+            <button type="button" data-qcheer="너무 멋지다! 🌟">멋지다! 🌟</button>
+            <button type="button" data-qcheer="사랑해 ❤️">사랑해 ❤️</button>
+          </div>
+        </div>
+        <div class="cheerlist" id="cheerList"></div>
+        <div class="cheerform">
+          <input type="text" class="cby" id="cheerBy" maxlength="12" placeholder="이름(할머니)" autocomplete="off" />
+          <input type="text" class="cmsg" id="cheerText" maxlength="80" placeholder="칭찬 한마디 남겨 보세요" autocomplete="off" />
+          <button type="button" class="btn primary" id="btnCheerSend">남기기</button>
+        </div>
+      </div>
       <div class="artpager">
         <button id="artPrev2" aria-label="이전 작품">‹ 이전</button>
         <button id="artNext2" aria-label="다음 작품">다음 ›</button>
@@ -619,6 +802,11 @@
         <button class="btn" id="artEdit">수정</button>
         <button class="btn danger" id="artDel">삭제</button>
         <span class="spacer"></span>
+        <button class="btn" id="artSpeak" aria-label="작품 설명 읽어주기" aria-pressed="false">🔊 읽어주기</button>
+        <button class="btn" id="artPlay" aria-label="자동으로 차례로 보기">▶ 자동 넘김</button>
+        <button class="btn" id="artZoom" aria-label="사진 확대">🔍 확대</button>
+        <button class="btn" id="artSavePhoto" aria-label="사진 저장">💾 저장</button>
+        <button class="btn" id="artShare" aria-label="이 작품 공유">🔗 공유</button>
         <a class="btn" id="artDrive" target="_blank" rel="noopener" hidden>드라이브 원본</a>
       </div>
     </div>
@@ -631,9 +819,12 @@
     <div class="sheet-head"><h2 id="shareTitle">가족에게 보여 주기</h2><button class="x" data-close aria-label="닫기">✕</button></div>
     <div class="sheet-body">
       <p class="muted">관람용 링크로 열면 작품을 보기만 할 수 있고, 올리기·수정·삭제가 잠깁니다. 카톡으로 가족에게 보내 보세요.</p>
-      <button class="linkcard" id="copyView"><b>관람용 링크 복사</b><span id="viewLinkText">—</span></button>
-      <button class="linkcard" id="copyEdit"><b>내 기기 편집 링크 복사</b><span id="editLinkText">—</span></button>
-      <p class="muted small">편집 링크를 아는 사람은 작품을 올리고 지울 수 있으니 나만 보관하세요.</p>
+      <button class="linkcard featured" id="copyAlbumView"><b><span class="tag">어르신 추천</span>큰 사진 앨범 바로 열기 링크 복사</b><span id="albumLinkText">—</span></button>
+      <button class="linkcard" id="copyView"><b>관람용 · 미술관 산책 링크 복사</b><span id="viewLinkText">—</span></button>
+      <div id="editLinkWrap" class="sect">
+        <button class="linkcard" id="copyEdit"><b>내 기기 편집 링크 복사</b><span id="editLinkText">—</span></button>
+        <p class="muted small">편집 링크를 아는 사람은 작품을 올리고 지울 수 있으니 나만 보관하세요.</p>
+      </div>
     </div>
     <div class="sheet-foot"><button class="btn" data-close>닫기</button></div>
   </div>
@@ -648,6 +839,10 @@
       <div class="row2">
         <label class="field"><span>아이 1 표시 이름</span><input type="text" id="sArtist1" maxlength="20" placeholder="아이 1" /></label>
         <label class="field"><span>아이 2 표시 이름</span><input type="text" id="sArtist2" maxlength="20" placeholder="아이 2" /></label>
+      </div>
+      <div class="row2">
+        <label class="field"><span>아이 1 출생 연월 <em style="font-style:normal;opacity:.6;font-weight:500">(나이 자동 계산)</em></span><input type="month" id="sBirth1" /></label>
+        <label class="field"><span>아이 2 출생 연월 <em style="font-style:normal;opacity:.6;font-weight:500">(나이 자동 계산)</em></span><input type="month" id="sBirth2" /></label>
       </div>
       <div class="row2">
         <label class="field"><span>아빠 캐릭터 이름</span><input type="text" id="sDad" maxlength="20" placeholder="아빠" /></label>
@@ -675,6 +870,18 @@
       </div>
 
       <div class="divider"></div>
+      <div class="sect" id="pendingSect">
+        <div class="t">기기에 남은 사진</div>
+        <div class="pending-box">
+          <p class="muted" id="pendingState" style="margin:0">기기에 남은 미전송 원본 사진을 확인하는 중…</p>
+          <div style="display:flex;gap:8px;flex-wrap:wrap">
+            <button class="btn" id="btnFlushPending" disabled>지금 바로 올리기</button>
+            <button class="btn ghost" id="btnPendingRefresh">새로고침</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="divider"></div>
       <div class="sect">
         <div class="t">백업 · 내보내기</div>
         <div style="display:flex;gap:8px;flex-wrap:wrap">
@@ -693,6 +900,24 @@
       </div>
     </div>
     <div class="sheet-foot"><button class="btn" data-close>닫기</button><button class="btn primary" id="btnSaveSettings">저장</button></div>
+  </div>
+</div>
+
+<!-- 빠른 작품 찾기 — 미술관 산책에서 보고 있던 방·층과 상관없이 전체 작품에서 찾습니다 -->
+<div class="modal" id="mFind" role="dialog" aria-modal="true" aria-labelledby="findTitle">
+  <div class="sheet">
+    <div class="sheet-head"><h2 id="findTitle">🔎 작품 찾기</h2><button class="x" data-close aria-label="닫기">✕</button></div>
+    <div class="sheet-body">
+      <p class="muted small">모든 층·방의 작품에서 제목·메모·작가로 찾습니다. 누르면 그 방으로 걸어가 작품을 열어 드려요.</p>
+      <div class="searchbox inline">
+        <span class="sico" aria-hidden="true">🔍</span>
+        <input type="search" id="findSearch" placeholder="제목 · 메모 · 작가 · 날짜로 찾기" autocomplete="off" aria-label="작품 찾기 검색" />
+        <button type="button" class="sclr" id="findClear" aria-label="검색 지우기" hidden>✕</button>
+      </div>
+      <div class="find-cap" id="findCap"></div>
+      <div class="find-list" id="findList"></div>
+    </div>
+    <div class="sheet-foot"><button class="btn" data-close>닫기</button></div>
   </div>
 </div>
 
@@ -748,11 +973,10 @@
 
 <script>
 /* ══════════════════════════════════════════════════════════════════════
-   가족 미술관 (kids-gallery) v2.3.0
+   가족 미술관 (kids-gallery) v2.5.0
    2.5D 아이소메트릭 전시실(한 방 26칸, 4실 테마) · 층(연도)/방(분기)/관 · 작가 필터 · 관람 전용
-   큰 사진 앨범(어른용) · 캐릭터 없이 큰 카드로 보는 화면
-   사진 90° 회전(실제 픽셀 저장) · 한 액자에 사진 여러 장(최대 10장, 첫 장이 대표)
-   관람자 본인 캐릭터(＋ 내 캐릭터 — 이름·머리색·옷색, 이 브라우저에만 저장)
+   큰 사진 앨범(어른용) · 작품 종류·검색·정렬·앨범 요약 · 빠른 작품 찾기
+   작품 읽어주기(TTS) · 미전송 사진 복구 · 하트·칭찬 한마디(시트 연동)
    개인정보 원칙: 코드·데모·테스트에는 실명/기관명/연락처/실제 시트 주소 없음.
    실제 이름은 연결된 비공개 시트의 「설정」 탭에서 불러옵니다.
    ══════════════════════════════════════════════════════════════════════ */
@@ -760,10 +984,17 @@
 'use strict';
 
 /* ─────────────────────────── 0. 상수 ─────────────────────────── */
-const APP_VERSION = '2.3.0';
+const APP_VERSION = '2.5.0';
 const LS_KEY = 'kids-gallery.v1';
 const LS_PREFS = 'kids-gallery.prefs';
 const LS_MYCHAR = 'kids-gallery.mychar';   // 관람자 본인 캐릭터 — 이 브라우저에만 저장합니다
+const LS_CHEERS = 'kids-gallery.cheers.v1'; // 칭찬 하트·한마디(관람자 기기 보관 및 시트 연동)
+const ART_KINDS = [
+  { k: 'draw', t: '🎨 그림', short: '그림' },
+  { k: 'craft', t: '✂️ 만들기', short: '만들기' },
+  { k: 'write', t: '✏️ 글·편지', short: '글·편지' },
+  { k: 'etc', t: '🏅 상장·기타', short: '상장·기타' }
+];
 const THUMB_MAX_SIDE = 520;
 const THUMB_QUALITY = 0.7;
 const LOCAL_THUMB_LIMIT = 70;
@@ -788,6 +1019,8 @@ const DEFAULT_SETTINGS = {
   museumTitle: '우리 가족 미술관',
   artist1: '아이 1',
   artist2: '아이 2',
+  artist1Birth: '',
+  artist2Birth: '',
   dadName: '아빠',
   momName: '엄마',
   kid1Name: '',
@@ -885,7 +1118,7 @@ const ROOM_THEMES = [
     ]
   },
   {
-    id: 4, name: '겨울 별빛관', tone: '미드나잇 네이비 · 골드', decor: 'stars',
+    id: 4, name: '겨울 별빛관', tone: '미드나잇 네이비 · 골드', decor: 'stars', dark: true,
     backdrop: ['#2C3350', '#232942', '#191E30'],
     wall: { A: ['#34415F', '#2A3550'], B: ['#2F3B57', '#26304A'] },
     skirt: { A: '#3B4867', B: '#343F5D' },
@@ -1033,9 +1266,17 @@ const S = {
   sync: 'off',
   screen: 'museum',   // 'museum' = 미술관 산책, 'album' = 큰 사진 앨범
   albumScope: 'all',  // 앨범 범위: 'room' = 이 방, 'all' = 전체 작품 (들어올 때마다 '전체 작품'이 기본)
-  albumYear: 'all'    // 앨범 연도: 'all' = 전체 연도, 숫자 = 그 해만 (들어올 때마다 '전체 연도'가 기본)
+  albumYear: 'all',   // 앨범 연도: 'all' = 전체 연도, 숫자 = 그 해만 (들어올 때마다 '전체 연도'가 기본)
+  albumKind: 'all',   // 앨범 유형 필터: 'all' | 'draw' | 'craft' | 'write' | 'etc'
+  albumQuery: '',     // 앨범 검색어
+  albumNewOnly: false,// 새 작품만 보기
+  albumSort: 'new',   // 앨범 정렬: 'new' 최신순 | 'old' 오래된순 | 'love' 인기순
+  findQuery: '',      // 빠른 작품 찾기 검색어
+  prevVisit: '',      // 직전 방문 시각 (NEW 배지 판정용)
+  pendingArt: ''      // 공유 링크(#...&art=ID)로 바로 열 작품 ID
 };
-let prefs = { pad: null, hintSeen: false };
+let prefs = { pad: null, hintSeen: false, screen: '', lastVisit: '', cheerAuthor: '' };
+let CHEERS = {};      // artId -> { likes: 0, liked: false, notes: [{id, by, text, at}] }
 
 function loadLocal() {
   try {
@@ -1161,22 +1402,41 @@ const Pending = (function () {
   };
 })();
 
-/* ─────────────────────────── 3. 링크(#s= / #v=) ─────────────────────────── */
+/* ─────────────────────────── 3. 링크(#s= / #v= &view= &art=) ─────────────────────────── */
 function parseHash() {
   const h = location.hash.replace(/^#/, '');
-  if (!h) return null;
-  const m = h.match(/(?:^|&)([sv])=([^&]*)/);
-  if (!m) return null;
-  return { mode: m[1] === 'v' ? 'view' : 'edit', url: b64dec(decodeURIComponent(m[2])) };
+  const qs = new URLSearchParams(location.search);
+  if (!h && !qs.get('view') && !qs.get('art')) return null;
+  const params = {};
+  if (h) {
+    h.split('&').forEach(part => {
+      const eq = part.indexOf('=');
+      if (eq > 0) params[part.slice(0, eq)] = part.slice(eq + 1);
+    });
+  }
+  const hasV = params.v != null, hasS = params.s != null;
+  const view = params.view || qs.get('view') || '';
+  const art = decodeURIComponent(params.art || qs.get('art') || '');
+  if (!hasV && !hasS && !view && !art) return null;
+  return {
+    mode: hasV ? 'view' : (hasS ? 'edit' : ''),
+    url: hasV ? b64dec(decodeURIComponent(params.v)) : (hasS ? b64dec(decodeURIComponent(params.s)) : ''),
+    view: (view === 'album' || view === 'museum') ? view : '',
+    art: art
+  };
 }
 function pageBase() {
   if (location.protocol === 'file:') return location.href.split('#')[0].split('?')[0];
   return location.origin + location.pathname;
 }
-function buildLink(mode, url) {
+function buildLink(mode, url, opts) {
+  opts = opts || {};
   const u = url || S.sheetUrl;
   if (!u) return '';
-  return pageBase() + '#' + (mode === 'view' ? 'v' : 's') + '=' + b64enc(u);
+  let link = pageBase() + '#' + (mode === 'view' ? 'v' : 's') + '=' + b64enc(u);
+  if (opts.view) link += '&view=' + encodeURIComponent(opts.view);
+  if (opts.art) link += '&art=' + encodeURIComponent(opts.art);
+  return link;
 }
 
 /* ─────────────────────────── 4. 구글 시트 API ─────────────────────────── */
@@ -1493,6 +1753,208 @@ function hallPlan(n, cap) {
 
 /* ─────────────────────────── 7. 파생 데이터 ─────────────────────────── */
 function artistLabel(key) { return key === 'a2' ? (S.settings.artist2 || '아이 2') : (S.settings.artist1 || '아이 1'); }
+
+/* ── v2.4 아카이빙 · 어르신 편의 보조 함수들 ─────────────────────── */
+function normKind(k) {
+  return ART_KINDS.some(x => x.k === k) ? k : 'draw';
+}
+function kindLabel(k, short) {
+  const f = ART_KINDS.filter(x => x.k === normKind(k))[0] || ART_KINDS[0];
+  return short ? f.short : f.t;
+}
+/* 출생 연월(YYYY-MM)과 작품 날짜(YYYY-MM-DD)로 아이 나이를 계산합니다. */
+function ageLabel(artist, artDate) {
+  const birth = String(artist === 'a2' ? (S.settings.artist2Birth || '') : (S.settings.artist1Birth || '')).trim();
+  if (!/^\d{4}-\d{2}/.test(birth) || !/^\d{4}-\d{2}/.test(String(artDate || ''))) return '';
+  const by = parseInt(birth.slice(0, 4), 10), bm = parseInt(birth.slice(5, 7), 10);
+  const ay = parseInt(String(artDate).slice(0, 4), 10), am = parseInt(String(artDate).slice(5, 7), 10);
+  const months = (ay - by) * 12 + (am - bm);
+  if (isNaN(months) || months < 0 || months > 360) return '';
+  if (months < 24) return months + '개월';
+  return '만 ' + Math.floor(months / 12) + '세';
+}
+/* 작품의 드라이브 원본 보관 상태 — 실물 정리 전 안심 확인용 */
+function backupStatus(a) {
+  if (!a || a.demo) return null;
+  const ps = ensurePhotos(a);
+  if (!ps.length) return { ok: false, cls: 'local', label: '📱 사진 없음' };
+  const backed = ps.filter(p => !!(p.fileId || p.thumbUrl)).length;
+  if (backed === ps.length) return { ok: true, cls: 'backed', label: '☁️ 드라이브 보관됨' };
+  if (backed > 0) return { ok: false, cls: 'partial', label: '☁️ ' + backed + '/' + ps.length + ' 보관' };
+  return { ok: false, cls: 'local', label: '📱 기기에만 저장' };
+}
+function isNewArt(a) {
+  if (!a || a.demo) return false;
+  const t = tsVal_(a.createdAt || a.date);
+  if (!t) return false;
+  const ref = S.prevVisit ? tsVal_(S.prevVisit) : (Date.now() - 7 * 86400000);
+  return t > ref;
+}
+/* JPEG EXIF 촬영일(DateTimeOriginal) 읽기 — 실패하면 파일 수정일로 대체 */
+function readExifDate(file) {
+  return new Promise(resolve => {
+    if (!file || !file.slice) { resolve(''); return; }
+    const rd = new FileReader();
+    rd.onload = () => {
+      try {
+        const view = new DataView(rd.result);
+        if (view.byteLength < 12 || view.getUint16(0, false) !== 0xFFD8) { resolve(''); return; }
+        let off = 2;
+        while (off + 4 < view.byteLength) {
+          const marker = view.getUint16(off, false);
+          off += 2;
+          if (marker === 0xFFE1) {
+            if (view.getUint32(off + 2, false) !== 0x45786966) { resolve(''); return; }
+            const tiff = off + 8;
+            const little = view.getUint16(tiff, false) === 0x4949;
+            const firstIfd = tiff + view.getUint32(tiff + 4, little);
+            const readStr = (pos, len) => {
+              let s = '';
+              for (let i = 0; i < len && pos + i < view.byteLength; i++) {
+                const c = view.getUint8(pos + i);
+                if (!c) break;
+                s += String.fromCharCode(c);
+              }
+              return s;
+            };
+            const scanIfd = (dirStart) => {
+              if (dirStart + 2 > view.byteLength) return {};
+              const n = view.getUint16(dirStart, little);
+              const found = {};
+              for (let i = 0; i < n; i++) {
+                const e = dirStart + 2 + i * 12;
+                if (e + 12 > view.byteLength) break;
+                const tag = view.getUint16(e, little);
+                const cnt = view.getUint32(e + 4, little);
+                const valOff = tiff + view.getUint32(e + 8, little);
+                if (tag === 0x9003 || tag === 0x0132) found[tag] = readStr(valOff, cnt);
+                else if (tag === 0x8769) found.exifPtr = valOff;
+              }
+              return found;
+            };
+            const ifd0 = scanIfd(firstIfd);
+            let raw = '';
+            if (ifd0.exifPtr) {
+              const ex = scanIfd(ifd0.exifPtr);
+              raw = ex[0x9003] || '';
+            }
+            if (!raw) raw = ifd0[0x0132] || '';
+            const m = String(raw).match(/^(\d{4}):(\d{2}):(\d{2})/);
+            if (m && +m[1] >= 2000 && +m[1] <= 2100) { resolve(m[1] + '-' + m[2] + '-' + m[3]); return; }
+            resolve(''); return;
+          }
+          if ((marker & 0xFF00) !== 0xFF00) break;
+          off += view.getUint16(off, false);
+        }
+      } catch (e) {}
+      resolve('');
+    };
+    rd.onerror = () => resolve('');
+    try { rd.readAsArrayBuffer(file.slice(0, 65536)); } catch (e) { resolve(''); }
+  });
+}
+function photoTakenDate(file) {
+  return readExifDate(file).then(d => {
+    if (d) return d;
+    if (file && file.lastModified) {
+      const dt = new Date(file.lastModified);
+      if (!isNaN(dt.getTime()) && dt.getFullYear() >= 2000 && dt.getFullYear() <= 2100) {
+        return dt.getFullYear() + '-' + pad2(dt.getMonth() + 1) + '-' + pad2(dt.getDate());
+      }
+    }
+    return '';
+  });
+}
+/* 칭찬 하트 · 한마디 저장/조회 */
+function loadCheers() {
+  try {
+    const o = JSON.parse(localStorage.getItem(LS_CHEERS) || '{}');
+    if (o && typeof o === 'object') CHEERS = o;
+  } catch (e) { CHEERS = {}; }
+}
+function saveCheers() {
+  try { localStorage.setItem(LS_CHEERS, JSON.stringify(CHEERS)); } catch (e) {}
+}
+function getCheerRec(art) {
+  if (!art) return { likes: 0, liked: false, notes: [] };
+  const loc = CHEERS[art.id] || { likes: 0, liked: false, notes: [] };
+  const remNotes = Array.isArray(art.cheers) ? art.cheers : [];
+  const byId = new Map();
+  remNotes.forEach(n => { if (n && n.text) byId.set(n.id || (n.by + '|' + n.text + '|' + n.at), n); });
+  (loc.notes || []).forEach(n => { if (n && n.text) byId.set(n.id || (n.by + '|' + n.text + '|' + n.at), n); });
+  const notes = Array.from(byId.values()).sort((a, b) => String(a.at || '').localeCompare(String(b.at || '')));
+  const likes = Math.max(+art.likes || 0, +loc.likes || 0);
+  return { likes: likes, liked: !!loc.liked, notes: notes };
+}
+function sendCheerToSheet(art, payload) {
+  if (!S.sheetUrl || S.demo) return;
+  if (S.mode !== 'view') {
+    schedulePush(400);
+    return;
+  }
+  // 관람 전용에서도 시트 백엔드가 cheer 액션을 지원하면 조용히 전달합니다.
+  postJSON(Object.assign({ action: 'cheer', app: 'kidsgallery', version: APP_VERSION, artId: art.id }, payload), 12000).catch(() => {});
+}
+function toggleLikeCurrent() {
+  const a = currentArt();
+  if (!a) return;
+  const cur = getCheerRec(a);
+  const loc = CHEERS[a.id] || { likes: cur.likes, liked: false, notes: [] };
+  if (loc.liked) {
+    loc.liked = false;
+    loc.likes = Math.max(0, cur.likes - 1);
+  } else {
+    loc.liked = true;
+    loc.likes = cur.likes + 1;
+    toast('하트를 보냈어요 ❤️');
+  }
+  CHEERS[a.id] = loc;
+  a.likes = loc.likes;
+  saveCheers();
+  if (S.mode !== 'view') saveLocal();
+  renderCheers(a);
+  if (S.screen === 'album') renderAlbum();
+  sendCheerToSheet(a, { type: 'like', likes: loc.likes, delta: loc.liked ? 1 : -1 });
+}
+function addCheerNote(text, byInput) {
+  const a = currentArt();
+  if (!a) return;
+  const msg = String(text || '').trim().slice(0, 80);
+  if (!msg) { toast('칭찬 한마디를 적어 주세요'); return; }
+  const by = String(byInput || (MYCHAR && MYCHAR.name) || prefs.cheerAuthor || '가족').trim().slice(0, 12) || '가족';
+  prefs.cheerAuthor = by;
+  savePrefs();
+  const note = { id: uid(), by: by, text: msg, at: nowISO() };
+  const cur = getCheerRec(a);
+  const loc = CHEERS[a.id] || { likes: cur.likes, liked: cur.liked, notes: [] };
+  loc.notes = (loc.notes || []).concat([note]);
+  CHEERS[a.id] = loc;
+  a.cheers = cur.notes.concat([note]);
+  saveCheers();
+  if (S.mode !== 'view') saveLocal();
+  renderCheers(a);
+  if (S.screen === 'album') renderAlbum();
+  sendCheerToSheet(a, { type: 'note', note: note });
+  toast(by + '님의 칭찬을 남겼어요 ❤️');
+}
+function renderCheers(a) {
+  const box = $('#cheerBox');
+  if (!box || !a) return;
+  const rec = getCheerRec(a);
+  $('#cheerLikes').textContent = rec.likes;
+  const hb = $('#btnCheerHeart');
+  if (hb) hb.classList.toggle('on', rec.liked);
+  const list = $('#cheerList');
+  if (list) {
+    list.innerHTML = rec.notes.map(n =>
+      '<div class="cheeritem"><b>' + esc(n.by || '가족') + '</b><span class="ct">' + esc(n.text) + '</span>' +
+      (n.at ? '<span class="cd">' + esc(fmtDate(String(n.at).slice(0, 10))) + '</span>' : '') + '</div>'
+    ).join('');
+  }
+  const byEl = $('#cheerBy');
+  if (byEl && !byEl.value) byEl.value = (MYCHAR && MYCHAR.name) || prefs.cheerAuthor || '';
+}
+
 
 /* ── 관람자 본인 캐릭터(「+ 내 캐릭터」) ───────────────────────────────
    기존 PEOPLE(dad·mom·a1·a2)은 그대로 두고, 'me' 한 칸만 따로 만들어 씁니다.
@@ -2648,7 +3110,9 @@ function renderChrome() {
   $('#btnAdd').hidden = view;
   $('#emptyAdd').hidden = view;
   $('#viewerBadge').hidden = !view;
-  $$('#mArt .artacts .btn').forEach(b => { if (b.id !== 'artDrive') b.hidden = view; });
+  if ($('#artEdit')) $('#artEdit').hidden = view;
+  if ($('#artDel')) $('#artDel').hidden = view;
+  if ($('#editLinkWrap')) $('#editLinkWrap').hidden = view;
   $$('#dangerSect button').forEach(b => { b.hidden = view; });
   $$('.addyr').forEach(b => { b.hidden = view; });
   $('#sheetState').textContent = view ? '관람 전용 링크로 열려 있습니다.' : (S.sheetUrl ? '구글 시트에 연결되어 있습니다.' : '연결하지 않으면 이 기기에만 저장됩니다.');
@@ -2713,10 +3177,13 @@ function pencilSVG() {
     '<path d="M4 20h4.2L19 9.2 14.8 5 4 15.8V20z"/><path d="M13.4 6.4l4.2 4.2"/></svg>';
 }
 function updateLinksText() {
+  const al = buildLink('view', '', { view: 'album' });
   const v = buildLink('view');
-  const e = buildLink('edit');
+  const e = S.mode === 'view' ? '' : buildLink('edit');
+  if ($('#albumLinkText')) $('#albumLinkText').textContent = al || '구글 시트를 먼저 연결해 주세요';
   $('#viewLinkText').textContent = v || '구글 시트를 먼저 연결해 주세요';
-  $('#editLinkText').textContent = e || '구글 시트를 먼저 연결해 주세요';
+  if ($('#editLinkText')) $('#editLinkText').textContent = e || '구글 시트를 먼저 연결해 주세요';
+  if ($('#editLinkWrap')) $('#editLinkWrap').hidden = S.mode === 'view';
 }
 function hideHint() {
   const h = $('#hint');
@@ -2735,25 +3202,34 @@ function openModal(id) {
 function closeModal(m) {
   if (typeof m === 'string') m = $(m);
   if (!m) return;
+  if (m.id === 'mArt') { stopSlideshow(); resetZoom(); stopSpeak(); }
   m.classList.remove('on');
 }
-function closeAll() { $$('.modal.on').forEach(m => m.classList.remove('on')); }
+function closeAll() { stopSlideshow(); resetZoom(); stopSpeak(); $$('.modal.on').forEach(m => m.classList.remove('on')); }
 
 /* ─────────────────────────── 13. 업로드 ─────────────────────────── */
 let upEditId = null;
 let upArtist = 'a1';
+let upKind = 'draw';
+let upDateTouched = false;
 let upPhotos = [];        // 이번에 저장할 사진들 (순서 = 액자 순서, 첫 장이 대표)
 let upPhotoSeq = 0;
 
-function openUpload(art) {
+function syncKindPick() {
+  $$('#kindPick button').forEach(b => b.classList.toggle('on', b.dataset.kind === upKind));
+}
+function openUpload(art, keepMeta) {
   if (S.mode === 'view') { toast('관람 전용 링크에서는 작품을 올릴 수 없어요'); return; }
   upEditId = art ? art.id : null;
-  upArtist = art ? art.artist : 'a1';
+  upArtist = art ? art.artist : (keepMeta && keepMeta.artist ? keepMeta.artist : 'a1');
+  upKind = art ? normKind(art.kind) : (keepMeta && keepMeta.kind ? normKind(keepMeta.kind) : 'draw');
+  upDateTouched = !!(art || (keepMeta && keepMeta.date));
   upPhotos = [];
   upPhotoSeq = 0;
   $('#upTitle').textContent = art ? '작품 수정' : '작품 올리기';
   $('#btnSaveArt').textContent = art ? '저장' : '걸기';
-  $('#fDate').value = art ? art.date : todayStr();
+  if ($('#btnSaveMore')) $('#btnSaveMore').hidden = !!art;
+  $('#fDate').value = art ? art.date : ((keepMeta && keepMeta.date) || todayStr());
   $('#fTitle').value = art ? art.title || '' : '';
   $('#fMemo').value = art ? art.memo || '' : '';
   if (art) {
@@ -2768,6 +3244,7 @@ function openUpload(art) {
     });
   }
   syncArtistPick();
+  syncKindPick();
   renderPhotoTiles();
   $('#upNote').textContent = S.sheetUrl
     ? '사진은 긴 변 1600px로 정리해 올라가고, 원본은 드라이브 폴더에 함께 저장돼요.'
@@ -2812,7 +3289,17 @@ function addPhotoFiles(files) {
   const room = Math.max(0, MAX_PHOTOS - upPhotos.length);
   if (room === 0) { toast('한 액자에는 사진 ' + MAX_PHOTOS + '장까지 담을 수 있어요'); return; }
   if (list.length > room) toast('사진은 ' + MAX_PHOTOS + '장까지라 ' + room + '장만 담았어요');
-  list.slice(0, room).forEach(f => {
+  const shouldAutoDate = !upEditId && !upDateTouched && upPhotos.length === 0;
+  const batch = list.slice(0, room);
+  if (shouldAutoDate && batch[0]) {
+    photoTakenDate(batch[0]).then(ds => {
+      if (ds && !upEditId && !upDateTouched && $('#fDate') && $('#fDate').value !== ds) {
+        $('#fDate').value = ds;
+        toast('사진 촬영일(' + ds + ')로 날짜를 맞췄어요');
+      }
+    });
+  }
+  batch.forEach(f => {
     const rec = {
       key: 'n' + (++upPhotoSeq), kind: 'new', file: f, rot: 0, img: null,
       cors: true, preview: '', loading: true, dirty: true, warned: false, dims: { w: 0, h: 0 }
@@ -2903,7 +3390,7 @@ function syncArtistPick() {
   $('#artistPick button[data-artist="a1"]').textContent = S.settings.artist1 || '아이 1';
   $('#artistPick button[data-artist="a2"]').textContent = S.settings.artist2 || '아이 2';
 }
-async function saveArtwork() {
+async function saveArtwork(continueMore) {
   if (S.mode === 'view') return;
   const date = $('#fDate').value || todayStr();
   const title = $('#fTitle').value.trim();
@@ -2914,16 +3401,19 @@ async function saveArtwork() {
   if (recs.some(r => r.loading)) { toast('사진을 불러오는 중이에요 · 잠깐만요'); return; }
 
   const btn = $('#btnSaveArt');
+  const btnMore = $('#btnSaveMore');
   btn.disabled = true;
+  if (btnMore) btnMore.disabled = true;
   btn.textContent = '저장 중…';
   try {
     const existing = upEditId ? S.artworks.filter(a => a.id === upEditId)[0] : null;
     const art = existing || {
-      id: uid(), date: date, artist: upArtist, title: title, memo: memo,
+      id: uid(), date: date, artist: upArtist, kind: normKind(upKind), title: title, memo: memo,
       thumb: '', driveFileId: '', driveUrl: '', driveThumb: '', photos: [],
+      likes: 0, cheers: [],
       createdAt: nowISO(), updatedAt: nowISO()
     };
-    art.date = date; art.artist = upArtist; art.title = title; art.memo = memo;
+    art.date = date; art.artist = upArtist; art.kind = normKind(upKind); art.title = title; art.memo = memo;
     art.updatedAt = nowISO();
 
     // 1) 사진마다 저장할 모양을 만듭니다 (돌린 사진은 새 픽셀로).
@@ -2995,16 +3485,22 @@ async function saveArtwork() {
     S.view.hall = 1;
     saveLocal();
     spawnChar();
-    closeModal('#mUpload');
     upPhotos = [];
     renderChrome();
     if (S.sheetUrl) schedulePush(300);
-    if (blocked) toast('사진 ' + blocked + '장은 회전을 사진 자체에 새기지 못해 보여 줄 때만 돌려요');
-    else toast(existing ? '작품을 고쳤어요' : (out.length > 1 ? '사진 ' + out.length + '장을 걸었어요' : '작품을 걸었어요'));
+    if (continueMore && !existing) {
+      openUpload(null, { date: date, artist: upArtist, kind: upKind });
+      toast('저장했어요 · 다음 작품을 바로 올려 주세요');
+    } else {
+      closeModal('#mUpload');
+      if (blocked) toast('사진 ' + blocked + '장은 회전을 사진 자체에 새기지 못해 보여 줄 때만 돌려요');
+      else toast(existing ? '작품을 고쳤어요' : (out.length > 1 ? '사진 ' + out.length + '장을 걸었어요' : '작품을 걸었어요'));
+    }
   } catch (err) {
     toast('저장하지 못했습니다: ' + (err && err.message ? err.message : err));
   } finally {
     btn.disabled = false;
+    if (btnMore) btnMore.disabled = false;
     btn.textContent = upEditId ? '저장' : '걸기';
   }
 }
@@ -3053,16 +3549,24 @@ async function uploadOriginal(fullDataUrl, art) {
 
 /* ─────────────────────────── 14. 시트 동기화 ─────────────────────────── */
 function normalizeArt(a) {
+  let cheers = [];
+  if (Array.isArray(a.cheers)) cheers = a.cheers;
+  else if (typeof a.cheers === 'string' && a.cheers.trim()) {
+    try { const p = JSON.parse(a.cheers); if (Array.isArray(p)) cheers = p; } catch (e) {}
+  }
   const out = {
     id: String(a.id || uid()),
     date: String(a.date || '').slice(0, 10),
     artist: a.artist === 'a2' ? 'a2' : 'a1',
+    kind: normKind(a.kind),
     title: String(a.title || ''),
     memo: String(a.memo || ''),
     thumb: a.thumb || '',
     driveFileId: a.driveFileId || '',
     driveUrl: a.driveUrl || '',
     driveThumb: a.driveThumb || a.thumbUrl || '',
+    likes: Math.max(0, parseInt(a.likes, 10) || 0),
+    cheers: cheers,
     createdAt: a.createdAt || nowISO(),
     updatedAt: a.updatedAt || a.createdAt || nowISO(),
     deletedAt: String(a.deletedAt || '')
@@ -3123,6 +3627,11 @@ function mergeArtworks(local, remote) {
     merged.driveUrl = merged.driveUrl || l.driveUrl || r.driveUrl;
     merged.title = merged.title || l.title || r.title;
     merged.memo = merged.memo || l.memo || r.memo;
+    merged.kind = normKind(merged.kind || l.kind || r.kind);
+    merged.likes = Math.max(+l.likes || 0, +r.likes || 0);
+    const cmap = new Map();
+    (l.cheers || []).concat(r.cheers || []).forEach(c => { if (c && c.text) cmap.set(c.id || (c.by + '|' + c.text + '|' + c.at), c); });
+    merged.cheers = Array.from(cmap.values());
     merged.photos = mergePhotoLists(newerRemote ? (r.photos || []) : (l.photos || []), newerRemote ? (l.photos || []) : (r.photos || []));
     if (merged.photos[0] && !merged.photos[0].thumb && merged.thumb) merged.photos[0].thumb = merged.thumb;
     syncPrimary(merged);
@@ -3185,8 +3694,11 @@ function pushSave() {
       action: 'save', app: 'kidsgallery', version: APP_VERSION,
       settings: S.settings,
       remove: S.removed.concat(Object.keys(S.deleted)).filter((v, i, arr) => arr.indexOf(v) === i),
-      artworks: S.artworks.map(a => ({
-        id: a.id, date: a.date, artist: a.artist, title: a.title, memo: a.memo,
+      artworks: S.artworks.map(a => {
+        const cr = getCheerRec(a);
+        return {
+        id: a.id, date: a.date, artist: a.artist, kind: normKind(a.kind), title: a.title, memo: a.memo,
+        likes: cr.likes, cheers: cr.notes,
         driveFileId: a.driveFileId || '', driveUrl: a.driveUrl || '', thumbUrl: a.driveThumb || '',
         photos: (a.photos || []).map(p => ({
           id: p.id, fileId: p.fileId || '', url: p.url || '', thumbUrl: p.thumbUrl || '',
@@ -3195,7 +3707,7 @@ function pushSave() {
           w: p.w || 0, h: p.h || 0, rot: p.rot || 0
         })),
         createdAt: a.createdAt, updatedAt: a.updatedAt
-      }))
+      }; })
     }, 60000).then(res => {
       if (res && res.ok) {
         S.removed = []; saveLocal();
@@ -3264,8 +3776,9 @@ async function autoConnect() {
   setSync('wait', '불러오는 중…');
   const ok = await pullLatest({});
   if (ok) {
-    setSync('on', '시트 연결됨');
+    setSync('on', S.mode === 'view' ? '관람 전용' : '시트 연결됨');
     flushPending();
+    tryOpenPendingArt();
   } else {
     setSync('err', '연결 확인 필요');
   }
@@ -3293,7 +3806,8 @@ function exportJSON() {
     settings: S.settings,
     artworks: real.map(a => ({
       id: a.id, date: a.date, year: yearOf(a.date), room: quarterOf(a.date),
-      artist: a.artist, title: a.title, memo: a.memo,
+      artist: a.artist, kind: normKind(a.kind), title: a.title, memo: a.memo,
+      likes: getCheerRec(a).likes, cheers: getCheerRec(a).notes,
       driveFileId: a.driveFileId, driveUrl: a.driveUrl, thumbUrl: a.driveThumb,
       // 사진 여러 장 — 첫 장이 대표(driveFileId·thumbUrl)이고, 백업에는 사진마다의 정보를 넣습니다.
       photos: ensurePhotos(a).map(p => ({
@@ -3308,13 +3822,13 @@ function exportJSON() {
 }
 function csvCell(v) { return '"' + String(v == null ? '' : v).replace(/"/g, '""') + '"'; }
 function exportCSV() {
-  const head = ['id', '전시날짜', '연도', '전시실', '작가', '제목', '메모', '드라이브파일ID', '드라이브링크', '썸네일링크', '사진수', '사진목록', '등록일'];
+  const head = ['id', '전시날짜', '연도', '전시실', '작가', '당시나이', '유형', '제목', '메모', '좋아요', '드라이브파일ID', '드라이브링크', '썸네일링크', '사진수', '사진목록', '등록일'];
   const real = S.artworks.filter(a => !a.demo);
   if (!real.length) { toast('내보낼 실제 작품이 없어요'); return; }
   const rows = real.slice().sort((a, b) => String(a.date).localeCompare(String(b.date))).map(a => {
     const ps = ensurePhotos(a);
     return [
-      a.id, a.date, yearOf(a.date), quarterOf(a.date) + '실', artistLabel(a.artist), a.title, a.memo,
+      a.id, a.date, yearOf(a.date), quarterOf(a.date) + '실', artistLabel(a.artist), ageLabel(a.artist, a.date), kindLabel(a.kind, true), a.title, a.memo, getCheerRec(a).likes,
       a.driveFileId || '', a.driveUrl || '', a.driveThumb || '',
       ps.length, JSON.stringify(ps.map(p => ({ fileId: p.fileId || '', thumbUrl: p.thumbUrl || '', w: p.w || 0, h: p.h || 0, rot: p.rot || 0 }))),
       a.createdAt || ''
@@ -3352,6 +3866,139 @@ function importJSON(file) {
 let artOrder = [];
 let artIndex = 0;
 let artPhotoIdx = 0;
+let slideTimer = 0;
+let slideOn = false;
+const zoom = { scale: 1, tx: 0, ty: 0, rot: 0 };
+
+function applyZoom() {
+  const img = $('#artImg'), view = $('#artView'), hint = $('#zoomHint'), btn = $('#artZoom');
+  if (!img) return;
+  const z = zoom.scale > 1.02;
+  if (z) {
+    img.style.transform = 'translate(' + zoom.tx.toFixed(1) + 'px,' + zoom.ty.toFixed(1) + 'px) scale(' + zoom.scale.toFixed(2) + ')' + (zoom.rot ? ' rotate(' + zoom.rot + 'deg)' : '');
+  } else {
+    img.style.transform = zoom.rot ? ('rotate(' + zoom.rot + 'deg)') : '';
+  }
+  if (view) view.classList.toggle('zoomed', z);
+  if (hint) hint.hidden = !z;
+  if (btn) { btn.classList.toggle('on', z); btn.textContent = z ? '🔍 원래대로' : '🔍 확대'; }
+}
+function resetZoom() {
+  zoom.scale = 1; zoom.tx = 0; zoom.ty = 0;
+  applyZoom();
+}
+function toggleZoom() {
+  if (zoom.scale > 1.05) { resetZoom(); return; }
+  zoom.scale = 2.2; zoom.tx = 0; zoom.ty = 0;
+  applyZoom();
+}
+
+function restartSlideBar() {
+  const bar = $('#slideBar');
+  if (!bar) return;
+  bar.hidden = !slideOn;
+  bar.classList.remove('run');
+  if (slideOn) { void bar.offsetWidth; bar.classList.add('run'); }
+}
+function startSlideshow() {
+  if (artOrder.length < 1) return;
+  stopSlideshow();
+  slideOn = true;
+  const b = $('#artPlay');
+  if (b) { b.classList.add('on'); b.textContent = '⏸ 멈춤'; }
+  restartSlideBar();
+  slideTimer = setInterval(() => {
+    if (!$('#mArt').classList.contains('on')) { stopSlideshow(); return; }
+    stepPhotoOrArt(1, true);
+  }, 5500);
+}
+function stopSlideshow() {
+  clearInterval(slideTimer);
+  slideTimer = 0;
+  slideOn = false;
+  const b = $('#artPlay');
+  if (b) { b.classList.remove('on'); b.textContent = '▶ 자동 넘김'; }
+  const bar = $('#slideBar');
+  if (bar) { bar.hidden = true; bar.classList.remove('run'); }
+}
+function toggleSlideshow() {
+  if (slideOn) { stopSlideshow(); toast('자동 넘김을 멈췄어요'); }
+  else { startSlideshow(); toast('5초마다 차례로 넘겨 보여 드려요'); }
+}
+function startAlbumSlideshow() {
+  const list = albumList();
+  if (!list.length) { toast('감상할 작품이 아직 없어요'); return; }
+  openArtwork(list[0].id, list, 0);
+  startSlideshow();
+}
+
+/* ── v2.5: 작품 읽어주기(Web Speech API · ko-KR) ─────────────────────
+   어르신은 작은 글씨를 읽기 어려워 하십니다. 제목·작가·날짜·메모·칭찬을 한국어로 읽어 줍니다.
+   지원하지 않는 브라우저에서는 버튼을 숨깁니다. 다시 누르면 멈춥니다. */
+let ttsOn = false, ttsArtId = '';
+function ttsSupported() {
+  return typeof window !== 'undefined' && 'speechSynthesis' in window && typeof window.SpeechSynthesisUtterance === 'function';
+}
+function koVoice() {
+  try {
+    const vs = (window.speechSynthesis.getVoices && window.speechSynthesis.getVoices()) || [];
+    return vs.filter(v => /^ko([-_]|$)/i.test(v.lang || ''))[0] ||
+      vs.filter(v => /korean|한국/i.test((v.name || '') + (v.lang || '')))[0] || null;
+  } catch (e) { return null; }
+}
+function artSpeechText(a) {
+  if (!a) return '';
+  const parts = [];
+  const title = String(a.title || '').trim();
+  parts.push(title ? ('「' + title + '」.') : '제목 없는 작품입니다.');
+  const age = ageLabel(a.artist, a.date);
+  parts.push(artistLabel(a.artist) + (age ? (' ' + age) : '') + ' 작품이에요.');
+  const y = yearOf(a.date), r = Math.min(4, Math.max(1, quarterOf(a.date)));
+  parts.push(fmtDate(a.date) + '에 만든 ' + kindLabel(a.kind, true) + '이고, ' + floorLabel(y) + ' ' + y + '년 ' + r + '실 ' + ROOMS[r - 1].label + '에 걸려 있어요.');
+  const memo = String(a.memo || '').trim().replace(/\s+/g, ' ');
+  if (memo) parts.push('작품 이야기. ' + memo);
+  const ps = artPhotos(a);
+  if (ps.length > 1) parts.push('사진은 ' + ps.length + '장이고, 지금은 ' + (artPhotoIdx + 1) + '번째를 보고 있어요.');
+  const rec = getCheerRec(a);
+  if (rec.likes) parts.push('가족에게 좋아요 ' + rec.likes + '개를 받았어요.');
+  if (rec.notes.length) {
+    const last = rec.notes.slice(-2).map(n => (String(n.by || '가족') + '님, ' + String(n.text || '')).trim());
+    parts.push('함께 남긴 칭찬. ' + last.join('. ') + '.');
+  }
+  return parts.join(' ');
+}
+function syncSpeakBtn() {
+  const b = $('#artSpeak');
+  if (!b) return;
+  b.classList.toggle('on', ttsOn);
+  b.textContent = ttsOn ? '⏹ 읽는 중' : '🔊 읽어주기';
+  b.setAttribute('aria-pressed', ttsOn ? 'true' : 'false');
+}
+function stopSpeak() {
+  if (ttsSupported()) { try { window.speechSynthesis.cancel(); } catch (e) {} }
+  if (ttsOn) { ttsOn = false; syncSpeakBtn(); }
+}
+function speakCurrent() {
+  if (!ttsSupported()) { toast('이 브라우저는 읽어주기를 지원하지 않아요'); return; }
+  const a = currentArt();
+  if (!a) return;
+  if (ttsOn) { stopSpeak(); return; }        // 재생 중 다시 누르면 정지
+  const text = artSpeechText(a);
+  if (!text) return;
+  try { window.speechSynthesis.cancel(); } catch (e) {}
+  const u = new SpeechSynthesisUtterance(text);
+  u.lang = 'ko-KR';
+  u.rate = 0.92;
+  u.pitch = 1.02;
+  const v = koVoice();
+  if (v) { u.voice = v; if (v.lang) u.lang = v.lang; }
+  u.onend = () => { ttsOn = false; syncSpeakBtn(); };
+  u.onerror = () => { ttsOn = false; syncSpeakBtn(); };
+  ttsOn = true; ttsArtId = a.id;
+  syncSpeakBtn();
+  try { window.speechSynthesis.speak(u); } catch (e) { ttsOn = false; syncSpeakBtn(); toast('읽어주기를 시작하지 못했어요'); }
+}
+
 function openArtwork(id, list, photoIdx) {
   const src = (list && list.length) ? list : roomWorks(S.view.year, S.view.room, S.view.artist, 'asc');
   artOrder = src.map(a => a.id);
@@ -3361,6 +4008,14 @@ function openArtwork(id, list, photoIdx) {
   openModal('#mArt');
   hideHint();
 }
+function tryOpenPendingArt() {
+  if (!S.pendingArt) return;
+  const target = S.artworks.filter(a => a.id === S.pendingArt)[0];
+  if (!target) return;
+  S.pendingArt = '';
+  const list = S.screen === 'album' ? albumList() : S.artworks.slice().sort((a, b) => String(b.date).localeCompare(String(a.date)));
+  openArtwork(target.id, list.some(x => x.id === target.id) ? list : [target], 0);
+}
 function currentArt() {
   const id = artOrder[artIndex];
   return S.artworks.filter(a => a.id === id)[0] || null;
@@ -3369,6 +4024,7 @@ function artPhotos(a) { return a ? ensurePhotos(a) : []; }
 function renderArtwork() {
   const a = currentArt();
   if (!a) { closeModal('#mArt'); return; }
+  if (ttsOn && a.id !== ttsArtId) stopSpeak();
   const ps = artPhotos(a);
   if (artPhotoIdx >= ps.length) artPhotoIdx = 0;
   const p = ps[artPhotoIdx] || null;
@@ -3396,11 +4052,22 @@ function renderArtwork() {
   img.alt = a.title || '작품';
   // 픽셀에 회전을 새기지 못한 사진은 보여 줄 때만 돌립니다.
   const r = normRot(p && p.rot);
+  zoom.rot = r;
   img.classList.toggle('rot90', r === 90);
   img.classList.toggle('rot180', r === 180);
   img.classList.toggle('rot270', r === 270);
+  resetZoom();
   $('#artArtist').textContent = artistLabel(a.artist);
-  $('#artDate').textContent = fmtDate(a.date) + ' · ' + quarterOf(a.date) + '실 (' + ROOMS[quarterOf(a.date) - 1].label + ')';
+  const kEl = $('#artKind');
+  if (kEl) { kEl.hidden = false; kEl.textContent = kindLabel(a.kind); }
+  const bEl = $('#artBackup');
+  const bs = S.mode === 'view' ? null : backupStatus(a);
+  if (bEl) {
+    bEl.hidden = !bs;
+    if (bs) { bEl.className = 'backup-pill ' + bs.cls; bEl.textContent = bs.label; }
+  }
+  const age = ageLabel(a.artist, a.date);
+  $('#artDate').textContent = fmtDate(a.date) + (age ? ' (' + age + ')' : '') + ' · ' + quarterOf(a.date) + '실 (' + ROOMS[quarterOf(a.date) - 1].label + ')';
   $('#artDate').title = a.date;
   $('#artPos').textContent = (artIndex + 1) + ' / ' + artOrder.length;
   $('#artTitle').textContent = a.title || '(제목 없음)';
@@ -3431,11 +4098,15 @@ function renderArtwork() {
   $('#artNext').disabled = last;
   $('#artPrev2').disabled = first;
   $('#artNext2').disabled = last;
+  // 현재 보고 있는 사진의 드라이브 원본 링크
+  const drvUrl = (p && p.url) || (p && p.fileId ? 'https://drive.google.com/file/d/' + p.fileId + '/view' : '') || (artPhotoIdx === 0 ? a.driveUrl : '');
   const dv = $('#artDrive');
-  dv.hidden = !a.driveUrl;
-  if (a.driveUrl) dv.href = a.driveUrl;
+  dv.hidden = !drvUrl;
+  if (drvUrl) dv.href = drvUrl;
   $('#artEdit').hidden = S.mode === 'view';
   $('#artDel').hidden = S.mode === 'view';
+  renderCheers(a);
+  if (slideOn) restartSlideBar();
 }
 function stepArt(d) {
   const n = artIndex + d;
@@ -3453,23 +4124,163 @@ function stepPhoto(d) {
   artPhotoIdx = n;
   renderArtwork();
 }
+/* 사진 넘기기 → 첫/끝 사진에서는 자연스럽게 이전/다음 작품으로 이어집니다 */
+function stepPhotoOrArt(d, wrap) {
+  const a = currentArt();
+  if (!a) return;
+  const ps = artPhotos(a);
+  const np = artPhotoIdx + d;
+  if (np >= 0 && np < ps.length) {
+    artPhotoIdx = np;
+    renderArtwork();
+    return;
+  }
+  const na = artIndex + d;
+  if (na >= 0 && na < artOrder.length) {
+    artIndex = na;
+    const nextA = currentArt();
+    const nps = artPhotos(nextA);
+    artPhotoIdx = d < 0 ? Math.max(0, nps.length - 1) : 0;
+    renderArtwork();
+    return;
+  }
+  if (wrap && artOrder.length > 0) {
+    artIndex = d > 0 ? 0 : artOrder.length - 1;
+    artPhotoIdx = 0;
+    renderArtwork();
+  }
+}
+async function downloadCurrentPhoto() {
+  const a = currentArt();
+  if (!a) return;
+  const ps = artPhotos(a);
+  const p = ps[artPhotoIdx] || ps[0];
+  const src = photoSrc(p, true);
+  if (!src) { toast('저장할 사진이 없어요'); return; }
+  const safeName = (a.date || '작품') + '_' + (a.title || '그림').replace(/[\\/:*?"<>|]/g, '').slice(0, 24) + (ps.length > 1 ? ('_' + (artPhotoIdx + 1)) : '') + '.jpg';
+  if (/^data:/.test(src)) {
+    const link = document.createElement('a');
+    link.href = src; link.download = safeName;
+    document.body.appendChild(link); link.click();
+    setTimeout(() => link.remove(), 400);
+    toast('사진을 저장했어요');
+    return;
+  }
+  try {
+    const resp = await fetch(src, { mode: 'cors' });
+    if (!resp.ok) throw new Error('fetch');
+    const blob = await resp.blob();
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url; link.download = safeName;
+    document.body.appendChild(link); link.click();
+    setTimeout(() => { URL.revokeObjectURL(url); link.remove(); }, 1000);
+    toast('사진을 저장했어요');
+  } catch (e) {
+    window.open(src, '_blank', 'noopener');
+    toast('새 창에서 사진을 길게 눌러 저장해 주세요', 3200);
+  }
+}
+function shareCurrentArt() {
+  const a = currentArt();
+  if (!a) return;
+  const link = S.sheetUrl
+    ? buildLink('view', S.sheetUrl, { view: 'album', art: a.id })
+    : (pageBase() + '#view=album&art=' + encodeURIComponent(a.id));
+  const title = (S.settings.museumTitle || '우리 가족 미술관') + ' · ' + (a.title || '작품');
+  if (navigator.share) {
+    navigator.share({ title: title, text: artistLabel(a.artist) + '의 작품 「' + (a.title || '') + '」을(를) 구경해 보세요!', url: link }).catch(() => {});
+    return;
+  }
+  copyText(link).then(() => {
+    toast(S.sheetUrl ? '이 작품 바로 보기 링크를 복사했어요' : '링크를 복사했어요 (구글 시트 연결 시 다른 기기에서도 열려요)');
+  }).catch(() => toast('복사하지 못했습니다'));
+}
 
 /* ─────────────────────────── 17. 큰 사진 앨범 (어른용) ─────────────────────────── */
 function albumYearValue() {
   return (S.albumYear === 'all') ? 'all' : (parseInt(S.albumYear, 10) || 'all');
 }
 function albumList() {
+  let list;
   if (S.albumScope === 'all') {
-    // 전체 작품 — 모든 연도·모든 방의 작품을 최신순으로. 연도·사람 칩을 누르면 그 조건만 거릅니다.
-    let list = S.artworks.slice();
+    // 전체 작품 — 모든 연도·방의 작품. 연도·사람 칩을 누르면 그 조건만 거릅니다.
+    list = S.artworks.slice();
     const y = albumYearValue();
     if (y !== 'all') list = list.filter(a => yearOf(a.date) === y);
     if (S.view.artist !== 'all') list = list.filter(a => a.artist === S.view.artist);
-    return list.sort((a, b) => String(b.date).localeCompare(String(a.date)));
+  } else {
+    // 이 방 — 지금 보고 있는 방 기준(연도가 '전체'일 수는 없고, 그때는 지금 층으로 맞춥니다).
+    const y = albumYearValue();
+    list = roomWorks(y === 'all' ? S.view.year : y, S.view.room, S.view.artist, 'asc');
   }
-  // 이 방 — 지금 보고 있는 방 기준(연도가 '전체'일 수는 없고, 그때는 지금 층으로 맞춥니다).
-  const y = albumYearValue();
-  return roomWorks(y === 'all' ? S.view.year : y, S.view.room, S.view.artist, 'asc');
+  if (S.albumKind && S.albumKind !== 'all') {
+    list = list.filter(a => normKind(a.kind) === S.albumKind);
+  }
+  if (S.albumNewOnly) {
+    list = list.filter(isNewArt);
+  }
+  const q = String(S.albumQuery || '').trim().toLowerCase();
+  if (q) {
+    list = list.filter(a =>
+      String(a.title || '').toLowerCase().indexOf(q) >= 0 ||
+      String(a.memo || '').toLowerCase().indexOf(q) >= 0 ||
+      artistLabel(a.artist).toLowerCase().indexOf(q) >= 0 ||
+      kindLabel(a.kind, true).toLowerCase().indexOf(q) >= 0
+    );
+  }
+  return sortArtList(list);
+}
+/* 앨범·빠른 찾기 공통 정렬 — 최신순(기본) · 오래된순 · ❤️ 인기순 */
+function sortArtList(list) {
+  const s = S.albumSort || 'new';
+  const desc = (a, b) => String(b.date).localeCompare(String(a.date)) || String(b.createdAt || '').localeCompare(String(a.createdAt || ''));
+  const asc = (a, b) => String(a.date).localeCompare(String(b.date)) || String(a.createdAt || '').localeCompare(String(b.createdAt || ''));
+  const out = (list || []).slice();
+  if (s === 'old') out.sort(asc);
+  else if (s === 'love') out.sort((a, b) => (getCheerRec(b).likes - getCheerRec(a).likes) || desc(a, b));
+  else out.sort(desc);
+  return out;
+}
+function setAlbumSort(v) {
+  S.albumSort = (v === 'old' || v === 'love') ? v : 'new';
+  renderAlbum();
+}
+function syncSortButtons() {
+  const cur = S.albumSort || 'new';
+  $$('#albumSort [data-sort]').forEach(b => {
+    const on = b.dataset.sort === cur;
+    b.classList.toggle('on', on);
+    b.setAttribute('aria-selected', on ? 'true' : 'false');
+  });
+}
+/* 지금 걸러진 목록 기준 요약 띠 — 총 작품 수 · 유형별 · 작가별 · 받은 하트/칭찬 */
+function renderAlbumSummary(list) {
+  const box = $('#albumSummary');
+  if (!box) return;
+  if (!list.length) { box.innerHTML = '<span class="sum-pill">작품 <b>0</b>점</span>'; return; }
+  const kc = {}, ac = {};
+  let likes = 0, notes = 0;
+  list.forEach(a => {
+    const k = normKind(a.kind);
+    kc[k] = (kc[k] || 0) + 1;
+    ac[a.artist] = (ac[a.artist] || 0) + 1;
+    const rec = getCheerRec(a);
+    likes += rec.likes;
+    notes += rec.notes.length;
+  });
+  const pills = ['<span class="sum-pill">작품 <b>' + list.length + '</b>점</span>'];
+  ART_KINDS.forEach(k => {
+    if (!kc[k.k]) return;
+    pills.push('<span class="sum-pill" title="' + esc(k.short) + '">' + esc(k.t.split(' ')[0]) + ' <b>' + kc[k.k] + '</b></span>');
+  });
+  ['a1', 'a2'].forEach(key => {
+    if (!ac[key]) return;
+    pills.push('<span class="sum-pill">' + esc(artistLabel(key)) + ' <b>' + ac[key] + '</b></span>');
+  });
+  if (likes) pills.push('<span class="sum-pill love" title="받은 하트 합계">❤️ <b>' + likes + '</b></span>');
+  if (notes) pills.push('<span class="sum-pill love" title="칭찬 한마디">💬 <b>' + notes + '</b></span>');
+  box.innerHTML = pills.join('');
 }
 /* 앨범 범위(이 방 / 전체 작품) — '이 방'으로 바꿀 때 연도가 '전체'면 지금 층으로 맞춥니다. */
 function setAlbumScope(scope) {
@@ -3502,17 +4313,28 @@ function albumCardHtml(a) {
   const fb = (p && p.thumb) || '';
   const many = ps.length > 1;
   const r = normRot(p && p.rot);
+  const isNew = isNewArt(a);
+  const age = ageLabel(a.artist, a.date);
+  const bs = S.mode === 'view' ? null : backupStatus(a);
+  const cr = getCheerRec(a);
+  const hasCheer = cr.likes > 0 || cr.notes.length > 0;
   return '<div class="acell">' +
     '<button class="acard" data-art="' + a.id + '">' +
     '<span class="shot">' + (src
       ? '<img src="' + esc(src) + '" alt="" loading="lazy"' + (fb && fb !== src ? ' data-fb="' + esc(fb) + '"' : '') +
         (r ? ' class="rot' + r + '"' : '') + ' />'
       : '') +
+    (isNew ? '<span class="newbadge">NEW</span>' : '') +
     (many ? '<span class="pbadge">📷 ' + ps.length + '</span>' : '') + '</span>' +
     '<span class="tx"><b>' + esc(a.title || '(제목 없음)') + '</b>' +
-    '<span class="meta">' + esc(artistLabel(a.artist)) + ' · ' + esc(fmtDate(a.date)) +
+    '<span class="meta">' + esc(artistLabel(a.artist)) + (age ? ' (' + esc(age) + ')' : '') + ' · ' + esc(fmtDate(a.date)) +
     ' · ' + quarterOf(a.date) + '실' + (many ? ' · 사진 ' + ps.length + '장' : '') + '</span>' +
     (a.memo ? '<span class="memo">' + esc(a.memo) + '</span>' : '') +
+    '<span class="cardbadges">' +
+      '<span class="kind-pill">' + esc(kindLabel(a.kind)) + '</span>' +
+      (bs ? '<span class="backup-pill ' + bs.cls + '">' + esc(bs.label) + '</span>' : '') +
+      (hasCheer ? '<span class="cheer-mini">' + (cr.likes ? ('❤️ ' + cr.likes) : '') + (cr.notes.length ? (' 💬 ' + cr.notes.length) : '') + '</span>' : '') +
+    '</span>' +
     '</span></button>' +
     '<div class="mn" data-mn="' + a.id + '"' + (many ? '' : ' hidden') + '>' +
     '<button data-card-nav="-1" data-id="' + a.id + '" aria-label="' + esc(a.title || '작품') + ' 앞 사진">‹</button>' +
@@ -3544,17 +4366,41 @@ function albumStepPhoto(id, d) {
   const pos = document.querySelector('#albumGrid [data-card-pos="' + id + '"]');
   if (pos) pos.textContent = (i + 1) + ' / ' + ps.length;
 }
+function renderKindChips() {
+  const box = $('#kindFilter');
+  if (!box) return;
+  const newCnt = S.artworks.filter(isNewArt).length;
+  let html = '<button data-kind-filter="all" class="' + (S.albumKind === 'all' && !S.albumNewOnly ? 'on' : '') + '">전체</button>';
+  if (newCnt > 0) {
+    html += '<button data-new-only="1" class="newchip' + (S.albumNewOnly ? ' on' : '') + '">✨ 새 작품 ' + newCnt + '</button>';
+  }
+  html += ART_KINDS.map(k =>
+    '<button data-kind-filter="' + k.k + '" class="' + (S.albumKind === k.k && !S.albumNewOnly ? 'on' : '') + '">' + esc(k.t) + '</button>'
+  ).join('');
+  box.innerHTML = html;
+}
 function renderAlbum() {
   const g = $('#albumGrid');
   if (!g) return;
+  renderKindChips();
   const list = albumList();
+  syncSortButtons();
+  renderAlbumSummary(list);
   const bits = [];
   if (S.albumScope === 'all') bits.push('전체');
   if (albumYearValue() !== 'all') bits.push(albumYearValue() + '년');
   if (S.view.artist !== 'all') bits.push(artistLabel(S.view.artist));
+  if (S.albumKind !== 'all') bits.push(kindLabel(S.albumKind, true));
+  if (S.albumNewOnly) bits.push('새 작품');
+  if (S.albumQuery.trim()) bits.push('"' + S.albumQuery.trim() + '"');
   $('#albumCount').textContent = list.length + '점' + (bits.length ? ' · ' + bits.join(' · ') : '');
+  const clr = $('#searchClear');
+  if (clr) clr.hidden = !S.albumQuery;
   if (!list.length) {
-    g.innerHTML = '<p class="album-empty">아직 걸린 작품이 없어요.<br>미술관에서 <b>＋ 작품 올리기</b>로 첫 작품을 걸어 주세요.</p>';
+    const filtered = !!(S.albumQuery.trim() || S.albumKind !== 'all' || S.albumNewOnly);
+    g.innerHTML = filtered
+      ? '<p class="album-empty">조건에 맞는 작품이 없어요.<br>검색어나 유형 필터를 「전체」로 돌려 보세요.</p>'
+      : '<p class="album-empty">아직 걸린 작품이 없어요.<br>미술관에서 <b>＋ 작품 올리기</b>로 첫 작품을 걸어 주세요.</p>';
   } else {
     g.innerHTML = list.map(albumCardHtml).join('');
     // 드라이브 원본 주소가 막히면 기기 미리보기로 바꿔 보여 줍니다.
@@ -3579,8 +4425,10 @@ function syncScreenButtons() {
     b.setAttribute('aria-selected', on ? 'true' : 'false');
   });
 }
-function setScreen(name) {
+function setScreen(name, opts) {
+  opts = opts || {};
   S.screen = name === 'album' ? 'album' : 'museum';
+  if (!opts.silentPref) { prefs.screen = S.screen; savePrefs(); }
   if (S.screen === 'album') {
     // 큰 사진 앨범에 들어올 때마다 '전체 연도 · 전체 사람 · 전체 작품'으로 시작합니다.
     S.albumScope = 'all';
@@ -3607,6 +4455,77 @@ function setScreen(name) {
     dirty = true;
   }
   syncScreenButtons();
+}
+
+/* ─────────────────────────── 17.5 빠른 작품 찾기 (미술관 산책) ───────────────────────────
+   지금 보는 층·방과 관계없이 모든 작품에서 찾아, 그 방으로 이동해 작품을 열어 줍니다.
+   관람 전용(#v=)에서도 그대로 씁니다. */
+function findList() {
+  const q = String(S.findQuery || '').trim().toLowerCase();
+  let list = S.artworks.slice();
+  if (q) {
+    list = list.filter(a => {
+      const hay = [
+        String(a.title || ''), String(a.memo || ''), artistLabel(a.artist),
+        kindLabel(a.kind, true), String(a.date || '')
+      ].join(' ').toLowerCase();
+      return hay.indexOf(q) >= 0;
+    });
+  }
+  return sortArtList(list);
+}
+function renderFind() {
+  const box = $('#findList');
+  if (!box) return;
+  const list = findList();
+  const clr = $('#findClear');
+  if (clr) clr.hidden = !String(S.findQuery || '').trim();
+  const cap = $('#findCap');
+  if (cap) cap.textContent = list.length ? (list.length + '점 · 누르면 그 방으로 이동해요') : '';
+  if (!list.length) {
+    box.innerHTML = '<p class="find-empty">' + (S.artworks.length
+      ? '찾는 작품이 없어요.<br>제목·메모·작가를 다른 말로 찾아보세요.'
+      : '아직 걸린 작품이 없어요.<br>「＋ 작품 올리기」로 첫 작품을 걸어 보세요.') + '</p>';
+    return;
+  }
+  box.innerHTML = list.slice(0, 300).map(a => {
+    const ps = ensurePhotos(a);
+    const src = photoSrc(ps[0], false);
+    const y = yearOf(a.date), r = Math.min(4, Math.max(1, quarterOf(a.date)));
+    return '<button type="button" class="find-row" data-find-art="' + esc(a.id) + '" aria-label="' + esc(a.title || '작품') + ' 열기">' +
+      '<span class="th">' + (src ? '<img src="' + esc(src) + '" alt="" loading="lazy" />' : '🖼️') + '</span>' +
+      '<span class="tx"><b>' + esc(a.title || '(제목 없음)') + '</b>' +
+      '<span>' + esc(artistLabel(a.artist)) + ' · ' + esc(floorLabel(y)) + ' ' + r + '실 · ' + esc(fmtDate(a.date)) + '</span></span>' +
+      '<span class="go">바로 가기 ›</span></button>';
+  }).join('');
+}
+function openFind() {
+  S.findQuery = '';
+  const inp = $('#findSearch');
+  if (inp) inp.value = '';
+  renderFind();
+  openModal('#mFind');
+  setTimeout(() => { const i = $('#findSearch'); if (i && window.innerWidth > 700) { try { i.focus(); } catch (e) {} } }, 60);
+}
+/* 찾은 작품의 층·방으로 이동한 뒤 작품을 엽니다. */
+function gotoArtwork(id) {
+  const a = S.artworks.filter(x => x.id === id)[0];
+  if (!a) { toast('작품을 찾지 못했어요'); return; }
+  const y = yearOf(a.date), r = Math.min(4, Math.max(1, quarterOf(a.date)));
+  S.view.artist = 'all';            // 다른 작가로 걸러져 있어도 그 작품이 보이게
+  ensureYear(y);
+  if (S.view.year !== y) { S.view.year = y; char.path = []; anim.fade = 1; }
+  if (S.view.room !== r) {
+    S.view.room = r;
+    useRoom(r);
+    if (!canStand(char.x, char.y, 0.06)) spawnChar(); else char.path = [];
+  }
+  S.view.hall = 1;
+  saveLocal();
+  renderChrome();
+  closeModal('#mFind');
+  openArtwork(id);
+  toast(a.title ? ('「' + a.title + '」이 있는 ' + y + '년 ' + r + '실로 이동했어요') : (y + '년 ' + r + '실로 이동했어요'));
 }
 
 /* ─────────────────────────── 18. 데모 ─────────────────────────── */
@@ -3838,9 +4757,11 @@ function bindEvents() {
   window.addEventListener('hashchange', () => {
     const h = parseHash();
     if (h) {
-      S.mode = h.mode;
+      if (h.mode) S.mode = h.mode;
       if (h.url) S.sheetUrl = h.url;
-      renderChrome();
+      if (h.art) S.pendingArt = h.art;
+      if (h.view) setScreen(h.view, { silentPref: true }); else renderChrome();
+      tryOpenPendingArt();
       if (S.sheetUrl) autoConnect();
     }
   });
@@ -3899,6 +4820,34 @@ function bindEvents() {
     if (rc) { openArtwork(rc.dataset.art); return; }
     const ap = e.target.closest('#artistPick [data-artist]');
     if (ap) { upArtist = ap.dataset.artist; syncArtistPick(); return; }
+    const kp = e.target.closest('#kindPick [data-kind]');
+    if (kp) { upKind = normKind(kp.dataset.kind); syncKindPick(); return; }
+    const kf = e.target.closest('#kindFilter [data-kind-filter]');
+    if (kf) { S.albumKind = kf.dataset.kindFilter; S.albumNewOnly = false; renderAlbum(); return; }
+    const srt = e.target.closest('#albumSort [data-sort]');
+    if (srt) { setAlbumSort(srt.dataset.sort); return; }
+    const far = e.target.closest('[data-find-art]');
+    if (far) { gotoArtwork(far.dataset.findArt); return; }
+    if (e.target.closest('#findClear')) { S.findQuery = ''; if ($('#findSearch')) $('#findSearch').value = ''; renderFind(); return; }
+    if (e.target.closest('#artSpeak')) { speakCurrent(); return; }
+    if (e.target.closest('#btnFlushPending')) { flushPendingNow(); return; }
+    if (e.target.closest('#btnPendingRefresh')) { refreshPending(); toast('미전송 사진을 다시 세었어요'); return; }
+    const nf = e.target.closest('#kindFilter [data-new-only]');
+    if (nf) { S.albumNewOnly = !S.albumNewOnly; if (S.albumNewOnly) S.albumKind = 'all'; renderAlbum(); return; }
+    if (e.target.closest('#searchClear')) { S.albumQuery = ''; if ($('#albumSearch')) $('#albumSearch').value = ''; renderAlbum(); return; }
+    if (e.target.closest('#btnSlideshow')) { startAlbumSlideshow(); return; }
+    if (e.target.closest('#artPlay')) { toggleSlideshow(); return; }
+    if (e.target.closest('#artZoom')) { toggleZoom(); return; }
+    if (e.target.closest('#artSavePhoto')) { downloadCurrentPhoto(); return; }
+    if (e.target.closest('#artShare')) { shareCurrentArt(); return; }
+    if (e.target.closest('#btnCheerHeart')) { toggleLikeCurrent(); return; }
+    const qc = e.target.closest('[data-qcheer]');
+    if (qc) { addCheerNote(qc.dataset.qcheer, ($('#cheerBy') || {}).value); return; }
+    if (e.target.closest('#btnCheerSend')) {
+      const inp = $('#cheerText');
+      if (inp) { addCheerNote(inp.value, ($('#cheerBy') || {}).value); inp.value = ''; }
+      return;
+    }
     // 사진 타일 — 돌리기 · 대표로 · 빼기 / 앨범 카드 사진 넘기기 / 작품 창 사진 넘기기
     const prot = e.target.closest('[data-photo-rot]');
     if (prot) { rotateUpPhoto(prot.dataset.key, prot.dataset.photoRot); return; }
@@ -3914,7 +4863,7 @@ function bindEvents() {
     if (e.target.closest('#photoNext')) { stepPhoto(1); return; }
 
     if (e.target.closest('#btnAdd') || e.target.closest('#emptyAdd')) { openUpload(null); return; }
-    if (e.target.closest('#btnAlbum')) { setScreen('album'); return; }
+    if (e.target.closest('#btnFind')) { openFind(); return; }
     if (e.target.closest('#btnShare')) { renderChrome(); openModal('#mShare'); return; }
     if (e.target.closest('#btnSettings')) { openSettings(); return; }
     if (e.target.closest('#btnDemoClear')) {
@@ -3933,6 +4882,12 @@ function bindEvents() {
       return;
     }
     if (e.target.closest('#artDel')) { deleteCurrent(); return; }
+    if (e.target.closest('#copyAlbumView')) {
+      const link = buildLink('view', '', { view: 'album' });
+      if (!link) { toast('구글 시트를 먼저 연결해 주세요'); return; }
+      copyText(link).then(() => toast('어르신용 큰 사진 앨범 링크를 복사했어요')).catch(() => toast('복사하지 못했습니다'));
+      return;
+    }
     if (e.target.closest('#copyView')) {
       const link = buildLink('view');
       if (!link) { toast('구글 시트를 먼저 연결해 주세요'); return; }
@@ -3940,12 +4895,14 @@ function bindEvents() {
       return;
     }
     if (e.target.closest('#copyEdit')) {
+      if (S.mode === 'view') return;
       const link = buildLink('edit');
       if (!link) { toast('구글 시트를 먼저 연결해 주세요'); return; }
       copyText(link).then(() => toast('편집용 링크를 복사했어요')).catch(() => toast('복사하지 못했습니다'));
       return;
     }
-    if (e.target.closest('#btnSaveArt')) { saveArtwork(); return; }
+    if (e.target.closest('#btnSaveMore')) { saveArtwork(true); return; }
+    if (e.target.closest('#btnSaveArt')) { saveArtwork(false); return; }
     if (e.target.closest('#btnExportJson')) { exportJSON(); return; }
     if (e.target.closest('#btnExportCsv')) { exportCSV(); return; }
     if (e.target.closest('#btnConnect')) {
@@ -3990,35 +4947,122 @@ function bindEvents() {
     mcNameEl.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); saveMyCharFromModal(); } });
   }
 
-  // 작품 창 — 좌우로 밀으면 그 작품의 사진이 넘어갑니다 (여러 장일 때)
+  const searchEl = $('#albumSearch');
+  if (searchEl) {
+    searchEl.addEventListener('input', () => { S.albumQuery = searchEl.value || ''; renderAlbum(); });
+  }
+  const findEl = $('#findSearch');
+  if (findEl) {
+    findEl.addEventListener('input', () => { S.findQuery = findEl.value || ''; renderFind(); });
+    findEl.addEventListener('keydown', e => {
+      if (e.key !== 'Enter') return;
+      e.preventDefault();
+      const first = document.querySelector('#findList [data-find-art]');
+      if (first) gotoArtwork(first.dataset.findArt);
+    });
+  }
+  const fDateEl = $('#fDate');
+  if (fDateEl) {
+    fDateEl.addEventListener('change', () => { upDateTouched = true; });
+  }
+  const cheerTextEl = $('#cheerText');
+  if (cheerTextEl) {
+    cheerTextEl.addEventListener('keydown', e => {
+      if (e.key === 'Enter') { e.preventDefault(); addCheerNote(cheerTextEl.value, ($('#cheerBy') || {}).value); cheerTextEl.value = ''; }
+    });
+  }
+
+  // 작품 창 — 좌우 스와이프(사진→다음 작품 자동 연결) · 두 번 탭/핀치 확대 · 드래그 이동
   (function () {
     const av = $('#artView');
     if (!av) return;
-    let sx = 0, sy = 0, st = 0;
+    let sx = 0, sy = 0, st = 0, lastTap = 0;
+    let panBaseX = 0, panBaseY = 0, pinchDist = 0, pinchScale = 1, mDrag = false;
+    av.addEventListener('dblclick', e => {
+      if (e.target.closest('button')) return;
+      toggleZoom();
+    });
+    av.addEventListener('mousedown', e => {
+      if (zoom.scale <= 1.05 || e.target.closest('button')) return;
+      mDrag = true; sx = e.clientX; sy = e.clientY; panBaseX = zoom.tx; panBaseY = zoom.ty;
+      av.classList.add('dragging');
+    });
+    window.addEventListener('mousemove', e => {
+      if (!mDrag) return;
+      zoom.tx = clamp(panBaseX + (e.clientX - sx), -340, 340);
+      zoom.ty = clamp(panBaseY + (e.clientY - sy), -260, 260);
+      applyZoom();
+    });
+    window.addEventListener('mouseup', () => { if (mDrag) { mDrag = false; av.classList.remove('dragging'); } });
+
     av.addEventListener('touchstart', e => {
-      if (!e.touches || e.touches.length !== 1) return;
+      if (e.target.closest('button')) return;
+      if (e.touches.length === 2) {
+        st = 0;
+        pinchDist = Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY) || 1;
+        pinchScale = zoom.scale;
+        av.classList.add('dragging');
+        return;
+      }
+      if (e.touches.length !== 1) return;
       sx = e.touches[0].clientX; sy = e.touches[0].clientY; st = Date.now();
+      panBaseX = zoom.tx; panBaseY = zoom.ty;
+      if (zoom.scale > 1.05) av.classList.add('dragging');
+    }, { passive: true });
+    av.addEventListener('touchmove', e => {
+      if (e.touches.length === 2 && pinchDist) {
+        const d = Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY);
+        zoom.scale = clamp(pinchScale * (d / pinchDist), 1, 3.5);
+        if (zoom.scale <= 1.02) { zoom.tx = 0; zoom.ty = 0; }
+        applyZoom();
+        return;
+      }
+      if (e.touches.length === 1 && zoom.scale > 1.05 && st) {
+        zoom.tx = clamp(panBaseX + (e.touches[0].clientX - sx), -340, 340);
+        zoom.ty = clamp(panBaseY + (e.touches[0].clientY - sy), -260, 260);
+        applyZoom();
+      }
     }, { passive: true });
     av.addEventListener('touchend', e => {
+      av.classList.remove('dragging');
+      if (e.touches.length < 2) pinchDist = 0;
       const t = e.changedTouches && e.changedTouches[0];
       if (!t || !st) return;
       const dx = t.clientX - sx, dy = t.clientY - sy, dt = Date.now() - st;
       st = 0;
+      // 짧은 두 번 탭 → 확대/축소 토글
+      if (dt < 260 && Math.abs(dx) < 16 && Math.abs(dy) < 16) {
+        const now = Date.now();
+        if (now - lastTap < 320) { lastTap = 0; toggleZoom(); return; }
+        lastTap = now;
+        return;
+      }
+      if (zoom.scale > 1.05) return;
       if (dt > 900) return;
-      if (Math.abs(dx) > 42 && Math.abs(dx) > Math.abs(dy) * 1.4) stepPhoto(dx < 0 ? 1 : -1);
+      if (Math.abs(dx) > 42 && Math.abs(dx) > Math.abs(dy) * 1.4) stepPhotoOrArt(dx < 0 ? 1 : -1, false);
     }, { passive: true });
   })();
 
   document.addEventListener('keydown', e => {
+    const tag = (e.target && e.target.tagName) || '';
+    const typing = tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT';
     if (e.key === 'Escape') {
       if ($('.modal.on')) { closeAll(); return; }
       if (S.screen === 'album') { setScreen('museum'); return; }
       return;
     }
-    // 작품을 크게 본 상태에서는 좌우 방향키로 그 작품의 사진을 넘깁니다.
+    if (typing) return;
+    // Ctrl/⌘+K — 어디서든 빠른 작품 찾기
+    if ((e.ctrlKey || e.metaKey) && String(e.key || '').toLowerCase() === 'k') {
+      e.preventDefault();
+      if (!$('#mFind').classList.contains('on')) openFind();
+      return;
+    }
+    // 작품을 크게 본 상태에서는 좌우 방향키로 사진·작품을 차례로 넘깁니다.
     if ($('#mArt').classList.contains('on')) {
-      if (e.key === 'ArrowLeft') { stepPhoto(-1); e.preventDefault(); return; }
-      if (e.key === 'ArrowRight') { stepPhoto(1); e.preventDefault(); return; }
+      if (e.key === 'ArrowLeft') { stepPhotoOrArt(-1, false); e.preventDefault(); return; }
+      if (e.key === 'ArrowRight') { stepPhotoOrArt(1, false); e.preventDefault(); return; }
+      if (e.key === ' ') { toggleSlideshow(); e.preventDefault(); return; }
       return;
     }
     if ($('.modal.on')) return;
@@ -4055,7 +5099,7 @@ function bindEvents() {
     computeCam(); dirty = true;
   });
 
-  document.addEventListener('visibilitychange', () => { if (!document.hidden) dirty = true; });
+  document.addEventListener('visibilitychange', () => { if (document.hidden && slideOn) stopSlideshow(); if (document.hidden) stopSpeak(); if (!document.hidden) dirty = true; });
 }
 function dirVec(dir) {
   const k = Math.SQRT1_2;
@@ -4123,11 +5167,54 @@ function deleteMyChar() {
   toast('내 캐릭터를 지웠어요');
 }
 
+/* ── v2.5: 기기에 남은 미전송 원본 사진(IndexedDB) 확인 · 즉시 재업로드 ── */
+async function refreshPending() {
+  const el = $('#pendingState'), btn = $('#btnFlushPending');
+  if (!el) return;
+  let items = [];
+  try { items = await Pending.all(); } catch (e) { items = []; }
+  const n = items.length;
+  const canFlushNow = n > 0 && !!S.sheetUrl && !S.demo && S.mode !== 'view';
+  const kb = Math.round(items.reduce((s, i) => s + String(i.data || '').length, 0) / 1024);
+  if (btn) {
+    btn.disabled = !canFlushNow;
+    btn.textContent = n ? ('지금 바로 올리기 (' + n + '장)') : '지금 바로 올리기';
+  }
+  const r = $('#btnPendingRefresh');
+  if (r) r.disabled = false;
+  if (!n) {
+    el.textContent = '기기에 남은 미전송 원본 사진이 없어요. 모든 사진이 드라이브(또는 이 기기 기록)에 들어 있습니다.';
+    return;
+  }
+  let msg = '아직 드라이브로 보내지 못한 원본 사진 ' + n + '장(' + kb + 'KB)이 이 기기에 있어요.';
+  if (S.mode === 'view') msg += ' 관람 전용 링크에서는 올릴 수 없어요.';
+  else if (!S.sheetUrl) msg += ' 구글 시트를 먼저 연결해 주세요.';
+  else msg += ' 「지금 바로 올리기」를 누르면 바로 드라이브로 보냅니다.';
+  el.textContent = msg;
+}
+async function flushPendingNow() {
+  if (!S.sheetUrl) { toast('구글 시트를 먼저 연결해 주세요'); return; }
+  if (S.mode === 'view') { toast('관람 전용 링크에서는 올릴 수 없어요'); return; }
+  const btn = $('#btnFlushPending');
+  const before = (await Pending.all().catch(() => [])).length;
+  if (!before) { await refreshPending(); toast('보낼 사진이 없어요'); return; }
+  if (btn) { btn.disabled = true; btn.textContent = '올리는 중…'; }
+  try { await flushPending(); } catch (e) {}
+  await refreshPending();
+  const left = (await Pending.all().catch(() => [])).length;
+  const sent = Math.max(0, before - left);
+  toast(left === 0
+    ? ('사진 ' + sent + '장을 모두 드라이브로 보냈어요')
+    : (sent + '장을 보냈고 ' + left + '장이 남았어요 · 잠시 뒤 다시 눌러 주세요'), 3600);
+}
+
 function openSettings() {
   const view = S.mode === 'view';
   $('#sTitle').value = S.settings.museumTitle || '';
   $('#sArtist1').value = S.settings.artist1 || '';
   $('#sArtist2').value = S.settings.artist2 || '';
+  if ($('#sBirth1')) $('#sBirth1').value = S.settings.artist1Birth || '';
+  if ($('#sBirth2')) $('#sBirth2').value = S.settings.artist2Birth || '';
   $('#sDad').value = S.settings.dadName || '';
   $('#sMom').value = S.settings.momName || '';
   $('#sSheet').value = S.sheetUrl || '';
@@ -4145,11 +5232,14 @@ function openSettings() {
   $('#btnSaveSettings').hidden = view;
   openModal('#mSettings');
   updateLinksText();
+  refreshPending();
 }
 function saveSettings() {
   S.settings.museumTitle = ($('#sTitle').value || '').trim() || '우리 가족 미술관';
   S.settings.artist1 = ($('#sArtist1').value || '').trim() || '아이 1';
   S.settings.artist2 = ($('#sArtist2').value || '').trim() || '아이 2';
+  S.settings.artist1Birth = ($('#sBirth1') && $('#sBirth1').value || '').trim();
+  S.settings.artist2Birth = ($('#sBirth2') && $('#sBirth2').value || '').trim();
   S.settings.dadName = ($('#sDad').value || '').trim() || '아빠';
   S.settings.momName = ($('#sMom').value || '').trim() || '엄마';
   const url = ($('#sSheet').value || '').trim();
@@ -4204,9 +5294,17 @@ function loop(t) {
 
 function init() {
   loadMyChar();            // 관람자 본인 캐릭터(이 브라우저에만) — loadLocal 전에 읽어야 character:'me' 를 살릴 수 있습니다
+  loadCheers();
   loadLocal();
+  S.prevVisit = prefs.lastVisit || '';
+  prefs.lastVisit = nowISO();
+  savePrefs();
   const h = parseHash();
-  if (h) { S.mode = h.mode; if (h.url) S.sheetUrl = h.url; }
+  if (h) {
+    if (h.mode) S.mode = h.mode;
+    if (h.url) S.sheetUrl = h.url;
+    if (h.art) S.pendingArt = h.art;
+  }
   if (S.character === 'me' && !MYCHAR) S.character = 'dad';
   // 관람 전용(#v=)은 기기 기록을 저장하지 않으므로, 고른 캐릭터만 따로 이어 줍니다
   if (S.mode === 'view' && prefs.character && (PEOPLE[prefs.character] || (prefs.character === 'me' && MYCHAR))) S.character = prefs.character;
@@ -4228,6 +5326,7 @@ function init() {
   bindEvents();
   initPad();
   resize();
+  if (!ttsSupported()) { const sb = $('#artSpeak'); if (sb) sb.hidden = true; }   // 지원하지 않는 브라우저에서는 조용히 숨깁니다
   renderChrome();
   setSync(S.sheetUrl ? (S.mode === 'view' ? 'on' : 'on') : 'off', S.sheetUrl ? '연결됨' : '이 기기에 저장');
 
@@ -4240,6 +5339,11 @@ function init() {
   } else {
     $('#hint').classList.add('off');
   }
+
+  // 해시에 view=album 이 지정됐거나 직전에 큰 사진 앨범을 보고 있었다면 바로 앨범으로 엽니다.
+  const initScreen = (h && h.view) ? h.view : (prefs.screen === 'album' ? 'album' : 'museum');
+  if (initScreen === 'album') setScreen('album', { silentPref: true });
+  tryOpenPendingArt();
 
   requestAnimationFrame(loop);
   if (S.sheetUrl) autoConnect();
@@ -4295,6 +5399,15 @@ function init() {
     hallPer: () => hallPlan(roomWorks(S.view.year, S.view.room, S.view.artist, 'asc').length, roomDef(S.view.room)._slots.length).per,
     hall: () => S.view.hall,
     screen: () => S.screen,
+    albumSort: () => S.albumSort,
+    albumSummary: () => (($('#albumSummary') || {}).textContent || '').trim(),
+    find: () => ({
+      open: !!$('#mFind') && $('#mFind').classList.contains('on'),
+      rows: document.querySelectorAll('#findList [data-find-art]').length,
+      cap: ($('#findCap') || {}).textContent || ''
+    }),
+    tts: () => ({ supported: ttsSupported(), on: ttsOn, text: (currentArt() ? artSpeechText(currentArt()) : '') }),
+    pendingCount: () => Pending.all().then(items => items.length),
     album: () => ({
       scope: S.albumScope,
       year: S.albumYear,
